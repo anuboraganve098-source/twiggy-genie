@@ -1,0 +1,48 @@
+import Cart from "../models/Cart.js";
+import Dish from "../models/Dish.js";
+import Restaurant from "../models/Restaurant.js";
+import { checkDish, cartNeedsReconfirm, ORDER_CAP } from "./guardrailService.js";
+
+export async function addToCart(user, { dishId, quantity = 1 }) {
+  const dish = await Dish.findById(dishId).lean();
+  if (!dish) throw Object.assign(new Error("Dish not found"), { status: 404 });
+
+  const restaurant = await Restaurant.findById(dish.restaurant).lean();
+  const violations = checkDish(user, dish, restaurant);
+  if (violations.length) {
+    throw Object.assign(new Error("Dish not allowed"), { status: 400, violations });
+  }
+
+  let cart = await Cart.findOne({ user: user._id });
+  if (!cart) cart = new Cart({ user: user._id, items: [] });
+
+  if (cart.items.length && String(cart.restaurant) !== String(dish.restaurant)) {
+    throw Object.assign(
+      new Error("Your cart has items from another restaurant. Clear it first."),
+      { status: 409, code: "MIXED_RESTAURANT" }
+    );
+  }
+
+  cart.restaurant = dish.restaurant;
+  const existing = cart.items.find((i) => String(i.dish) === String(dish._id));
+  if (existing) existing.quantity += quantity;
+  else cart.items.push({ dish: dish._id, name: dish.name, price: dish.price, quantity });
+
+  await cart.save();
+  return viewCart(user);
+}
+
+export async function viewCart(user) {
+  const cart = await Cart.findOne({ user: user._id }).lean();
+  if (!cart || !cart.items.length) {
+    return { items: [], total: 0, needsReconfirm: false, cap: ORDER_CAP };
+  }
+  const total = cart.items.reduce((sum, i) => sum + i.price * i.quantity, 0);
+  return {
+    restaurant: cart.restaurant,
+    items: cart.items,
+    total,
+    cap: ORDER_CAP,
+    needsReconfirm: cartNeedsReconfirm(total),
+  };
+}

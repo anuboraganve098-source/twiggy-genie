@@ -4,6 +4,7 @@ import cors from "cors";
 import { connectDB } from "./config/database.js";
 import authRoutes from "./routes/authRoutes.js";
 import restaurantRoutes from "./routes/restaurantRoutes.js";
+import cartRoutes from "./routes/cartRoutes.js";
 import { notFound, errorHandler } from "./middleware/errorMiddleware.js";
 
 export const app = express();
@@ -13,6 +14,7 @@ app.use(express.json());
 app.get("/api/health", (req, res) => res.json({ ok: true }));
 app.use("/api/auth", authRoutes);
 app.use("/api/restaurants", restaurantRoutes);
+app.use("/api/cart", cartRoutes);
 
 app.use(notFound);
 app.use(errorHandler);
