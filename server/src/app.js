@@ -6,6 +6,7 @@ import authRoutes from "./routes/authRoutes.js";
 import restaurantRoutes from "./routes/restaurantRoutes.js";
 import cartRoutes from "./routes/cartRoutes.js";
 import { notFound, errorHandler } from "./middleware/errorMiddleware.js";
+import orderRoutes from "./routes/orderRoutes.js";
 
 export const app = express();
 app.use(cors());
@@ -16,6 +17,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/restaurants", restaurantRoutes);
 app.use("/api/cart", cartRoutes);
 
+app.use("/api/orders", orderRoutes);
 app.use(notFound);
 app.use(errorHandler);
 

@@ -1,0 +1,84 @@
+import Cart from "../models/Cart.js";
+import Dish from "../models/Dish.js";
+import Order from "../models/Order.js";
+import Restaurant from "../models/Restaurant.js";
+import { checkDish, cartNeedsReconfirm, ORDER_CAP } from "./guardrailService.js";
+import { travelMinutes } from "./restaurantService.js";
+
+const bad = (message, extra = {}) => Object.assign(new Error(message), { status: 400, ...extra });
+
+// Rebuilds the order from the live cart and re-runs every safety check.
+async function buildSummary(user) {
+  if (!user.address) throw bad("Add a delivery address to your profile before ordering");
+
+  const cart = await Cart.findOne({ user: user._id }).lean();
+  if (!cart || !cart.items.length) throw bad("Your cart is empty");
+
+  const restaurant = await Restaurant.findById(cart.restaurant).lean();
+  if (!restaurant) throw bad("Restaurant not found");
+
+  const dishes = await Dish.find({ _id: { $in: cart.items.map((i) => i.dish) } }).lean();
+  const byId = new Map(dishes.map((d) => [String(d._id), d]));
+
+  const problems = [];
+  let maxPrep = 0;
+  for (const item of cart.items) {
+    const dish = byId.get(String(item.dish));
+    if (!dish) {
+      problems.push({ code: "DISH_UNAVAILABLE", message: `${item.name} is no longer available` });
+      continue;
+    }
+    problems.push(...checkDish(user, dish, restaurant));
+    maxPrep = Math.max(maxPrep, dish.prepMinutes);
+  }
+
+  const total = cart.items.reduce((sum, i) => sum + i.price * i.quantity, 0);
+  return {
+    cart,
+    restaurant,
+    total,
+    etaMinutes: maxPrep + travelMinutes(user, restaurant),
+    problems,
+    needsReconfirm: cartNeedsReconfirm(total),
+  };
+}
+
+export async function preview(user) {
+  const s = await buildSummary(user);
+  return {
+    restaurant: s.restaurant.name,
+    items: s.cart.items,
+    total: s.total,
+    etaMinutes: s.etaMinutes,
+    deliveryAddress: user.address,
+    cap: ORDER_CAP,
+    needsReconfirm: s.needsReconfirm,
+    problems: s.problems,
+    canPlace: s.problems.length === 0,
+  };
+}
+
+export async function confirm(user, { confirmed, reconfirmOverCap }) {
+  if (confirmed !== true) throw bad("Set confirmed to true to place the order");
+
+  const s = await buildSummary(user);
+  if (s.problems.length) throw bad("Order blocked by safety checks", { problems: s.problems });
+  if (s.needsReconfirm && reconfirmOverCap !== true) {
+    throw Object.assign(
+      new Error(`Order is over ₹${ORDER_CAP}. Set reconfirmOverCap to true to place it.`),
+      { status: 409, code: "OVER_CAP" }
+    );
+  }
+
+  const order = await Order.create({
+    user: user._id,
+    restaurant: s.cart.restaurant,
+    deliveryAddress: user.address,
+    items: s.cart.items.map((i) => ({ dish: i.dish, name: i.name, price: i.price, quantity: i.quantity })),
+    total: s.total,
+    etaMinutes: s.etaMinutes,
+    status: "placed",
+  });
+  await Cart.deleteOne({ user: user._id });
+  return order;
+}
