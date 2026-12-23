@@ -1,0 +1,19 @@
+import mongoose from "mongoose";
+
+const userSchema = new mongoose.Schema(
+  {
+    name: { type: String, required: true },
+    email: { type: String, required: true, unique: true, lowercase: true, trim: true },
+    password: { type: String, required: true },
+    diet: { type: String, enum: ["veg", "eggetarian", "nonveg", "jain"], default: "nonveg" },
+    allergies: { type: [String], default: [] },
+    address: { type: String, default: "" },
+    city: { type: String, default: "" },
+    lat: Number,
+    lng: Number,
+    budget: { type: Number, default: 500 },
+  },
+  { timestamps: true }
+);
+
+export default mongoose.model("User", userSchema);
