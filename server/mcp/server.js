@@ -1,0 +1,130 @@
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
+import { z } from "zod";
+
+const API = process.env.TWIGGY_API || "http://localhost:5000/api";
+const TOKEN = process.env.TWIGGY_TOKEN;
+
+async function api(method, path, body) {
+  const res = await fetch(API + path, {
+    method,
+    headers: { Authorization: `Bearer ${TOKEN}`, "Content-Type": "application/json" },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+  return data;
+}
+
+const ok = (obj) => ({ content: [{ type: "text", text: JSON.stringify(obj, null, 2) }] });
+const fail = (e) => ({ isError: true, content: [{ type: "text", text: e.message }] });
+
+const server = new McpServer({ name: "twiggy-genie", version: "1.0.0" });
+
+server.tool(
+  "search_restaurants",
+  "Search open restaurants and dishes that match the user's diet and allergies.",
+  {
+    query: z.string().optional(),
+    cuisine: z.string().optional(),
+    city: z.string().optional(),
+    maxPrice: z.number().optional(),
+    maxEta: z.number().optional(),
+    limit: z.number().int().min(1).max(25).optional(),
+  },
+  async (args) => {
+    try {
+      const params = new URLSearchParams(
+        Object.entries(args)
+          .filter(([, v]) => v !== undefined)
+          .map(([k, v]) => [k, String(v)])
+      );
+      return ok(await api("GET", `/restaurants?${params}`));
+    } catch (e) {
+      return fail(e);
+    }
+  }
+);
+
+server.tool(
+  "get_menu",
+  "Get the dishes at one restaurant that match the user's diet and allergies.",
+  {
+    restaurantId: z.string(),
+    query: z.string().optional(),
+    maxPrice: z.number().optional(),
+    maxEta: z.number().optional(),
+  },
+  async ({ restaurantId, ...args }) => {
+    try {
+      const params = new URLSearchParams(
+        Object.entries(args)
+          .filter(([, v]) => v !== undefined)
+          .map(([k, v]) => [k, String(v)])
+      );
+      return ok(await api("GET", `/restaurants/${restaurantId}/menu?${params}`));
+    } catch (e) {
+      return fail(e);
+    }
+  }
+);
+
+server.tool(
+  "add_to_cart",
+  "Add a dish to the user's cart. Only one restaurant can be in the cart at a time.",
+  {
+    dishId: z.string(),
+    quantity: z.number().int().min(1).max(20).optional(),
+  },
+  async (args) => {
+    try {
+      return ok(await api("POST", "/cart/items", args));
+    } catch (e) {
+      return fail(e);
+    }
+  }
+);
+
+server.tool(
+  "view_cart",
+  "Show the items in the user's cart, the total, and whether the total is over the order cap.",
+  {},
+  async () => {
+    try {
+      return ok(await api("GET", "/cart"));
+    } catch (e) {
+      return fail(e);
+    }
+  }
+);
+
+server.tool(
+  "preview_order",
+  "Show a summary of the cart before ordering: items, total, ETA, delivery address, and any problems. This does not place an order.",
+  {},
+  async () => {
+    try {
+      return ok(await api("POST", "/orders/preview"));
+    } catch (e) {
+      return fail(e);
+    }
+  }
+);
+
+server.tool(
+  "place_order",
+  "Place the order. Only call this after the user has explicitly confirmed the summary from preview_order.",
+  {
+    reconfirmOverCap: z.boolean().optional(),
+  },
+  async (args) => {
+    try {
+      return ok(await api("POST", "/orders/confirm", { confirmed: true, ...args }));
+    } catch (e) {
+      return fail(e);
+    }
+  }
+);
+
+await server.connect(new StdioServerTransport());
+console.error("Twiggy Genie MCP server running");
