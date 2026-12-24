@@ -7,6 +7,7 @@ import restaurantRoutes from "./routes/restaurantRoutes.js";
 import cartRoutes from "./routes/cartRoutes.js";
 import { notFound, errorHandler } from "./middleware/errorMiddleware.js";
 import orderRoutes from "./routes/orderRoutes.js";
+import genieRoutes from "./routes/genieRoutes.js";
 
 export const app = express();
 app.use(cors());
@@ -18,6 +19,7 @@ app.use("/api/restaurants", restaurantRoutes);
 app.use("/api/cart", cartRoutes);
 
 app.use("/api/orders", orderRoutes);
+app.use("/api/genie", genieRoutes);
 app.use(notFound);
 app.use(errorHandler);
 
