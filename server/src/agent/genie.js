@@ -5,12 +5,25 @@ const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 const MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
 const MAX_STEPS = 8;
 
+// Retries Gemini calls that fail with 503 (overloaded) or 429 (rate limit).
+async function withRetry(fn, tries = 3) {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await fn();
+    } catch (err) {
+      const busy = err.status === 503 || err.status === 429;
+      if (!busy || attempt >= tries) throw err;
+      await new Promise((r) => setTimeout(r, 3000 * attempt));
+    }
+  }
+}
+
 const SYSTEM = `You are Genie, a food ordering assistant for Twiggy in India. Amounts are in rupees.
 
 Rules you must always follow:
 - Only recommend dishes that the tools return. Never invent dishes, prices or restaurants.
 - The diet and allergy filters are applied automatically by the tools. Do not pass the diet or allergens as search terms.
-- The query matches dish names only, such as dosa or biryani. Never use words like spicy, cheap or nice as the query. For spicy requests, set minSpice from 1 to 5. Search once, then answer.
+ -To list sweets, use the query sweet or dessert.
 - Only call add_to_cart when the user asks for a specific dish by name or id. Never add items on your own to show options.
 - Never place an order unless the user has confirmed it in this conversation. Show the summary with preview_order and ask for confirmation first.
 - If the total is over ₹2,000, tell the user before asking them to confirm.
@@ -56,11 +69,13 @@ export async function chat(user, { message, history = [], confirmOrder = false }
   const toolResults = [];
 
   for (let step = 0; step < MAX_STEPS; step++) {
-    const res = await ai.models.generateContent({
-      model: MODEL,
-      contents,
-      config: { systemInstruction: SYSTEM, tools, maxOutputTokens: 1024 },
-    });
+    const res = await withRetry(() =>
+      ai.models.generateContent({
+        model: MODEL,
+        contents,
+        config: { systemInstruction: SYSTEM, tools, maxOutputTokens: 1024 },
+      })
+    );
     contents.push(res.candidates[0].content);
 
     const calls = res.functionCalls ?? [];

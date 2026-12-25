@@ -3,6 +3,16 @@ import Dish from "../models/Dish.js";
 import { safeDishFilter } from "./guardrailService.js";
 import { sanitizeText } from "../utils/sanitize.js";
 
+const SWEET_WORDS = ["rasmalai", "gulab jamun"];
+
+function dishPattern(q) {
+  const text = q.trim().toLowerCase();
+  if (["sweet", "sweets", "dessert", "desserts", "mithai"].includes(text)) {
+    return SWEET_WORDS.join("|");
+  }
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
 const CITY_CENTER = {
   bengaluru: [12.9716, 77.5946], mumbai: [19.076, 72.8777], delhi: [28.6139, 77.209],
   hyderabad: [17.385, 78.4867], chennai: [13.0827, 80.2707], pune: [18.5204, 73.8567],
@@ -47,7 +57,11 @@ function publicRestaurant(r, travel) {
 export async function searchRestaurants(user, q) {
   const rFilter = { isOpen: true };           // closed restaurants cannot take orders
   const city = q.city || user.city;
-  if (city) rFilter.city = exact(city);
+if (city) {
+  const escaped = city.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  rFilter.city = new RegExp(`^${escaped}$`, "i");
+}
+  
   if (q.cuisine) rFilter.cuisine = exact(q.cuisine);
   const restaurants = await Restaurant.find(rFilter).lean();
 
@@ -55,7 +69,7 @@ export async function searchRestaurants(user, q) {
   if (q.maxPrice) dFilter.price = { $lte: q.maxPrice };
   if (q.maxSpice) dFilter.spiceLevel = { $lte: q.maxSpice };
   if (q.minSpice) dFilter.spiceLevel = { ...(dFilter.spiceLevel || {}), $gte: q.minSpice };
-  if (q.query) dFilter.name = new RegExp(esc(q.query), "i");
+  if (q.query) dFilter.name = new RegExp(dishPattern(q.query), "i");
   const dishes = await Dish.find(dFilter).lean();
 
   const byRest = new Map();
@@ -87,7 +101,7 @@ export async function getMenu(user, restaurantId, q) {
 
   const filter = { restaurant: r._id, ...safeDishFilter(user) };
   if (q.maxPrice) filter.price = { $lte: q.maxPrice };
-  if (q.query) filter.name = new RegExp(esc(q.query), "i");
+  if (q.query) filter.name = new RegExp(dishPattern(q.query), "i");
   let dishes = await Dish.find(filter).lean();
   if (q.maxEta) dishes = dishes.filter(d => d.prepMinutes + travel <= q.maxEta);
 

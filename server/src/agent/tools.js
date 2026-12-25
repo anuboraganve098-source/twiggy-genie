@@ -9,7 +9,7 @@ export const toolDefs = [
     input_schema: {
       type: "object",
       properties: {
-        query: { type: "string" },
+       query: { type: "string", description: "Dish name such as dosa, or sweet / dessert to list sweets" },
        cuisine: { type: "string", description: "Restaurant cuisine name only, such as North Indian. Never use it for diet." },
         minSpice: { type: "number", description: "Minimum spice level from 1 (mild) to 5 (very hot). Use this for spicy or hot requests." },
         city: { type: "string" },
@@ -26,7 +26,7 @@ export const toolDefs = [
       type: "object",
       properties: {
         restaurantId: { type: "string" },
-        query: { type: "string" },
+       query: { type: "string", description: "Dish name such as dosa, or sweet / dessert to list sweets" },
         maxPrice: { type: "number" },
         maxEta: { type: "number" },
       },
