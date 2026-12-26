@@ -27,7 +27,7 @@ const signupSchema = z.object({
 export async function signup(req, res) {
   const data = signupSchema.parse(req.body);
   if (await User.findOne({ email: data.email })) {
-    return res.status(409).json({ message: "Email already registered" });
+    return res.status(409).json({ error: "Email already registered" });
   }
   const passwordHash = await bcrypt.hash(data.password, 10);
   await User.create({
