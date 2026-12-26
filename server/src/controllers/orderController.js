@@ -20,3 +20,7 @@ export async function list(req, res) {
 export async function cancel(req, res) {
   res.json(await svc.cancelOrder(req.user, req.params.id));
 }
+
+export async function track(req, res) {
+  res.json(await svc.trackOrder(req.user, req.params.id));
+}

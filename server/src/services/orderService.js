@@ -3,7 +3,7 @@ import Dish from "../models/Dish.js";
 import Order from "../models/Order.js";
 import Restaurant from "../models/Restaurant.js";
 import { checkDish, cartNeedsReconfirm, ORDER_CAP } from "./guardrailService.js";
-import { travelMinutes } from "./restaurantService.js";
+import { travelMinutes, userLocation } from "./restaurantService.js";
 
 const bad = (message, extra = {}) => Object.assign(new Error(message), { status: 400, ...extra });
 
@@ -98,15 +98,18 @@ export async function confirm(user, { confirmed, reconfirmOverCap }) {
 
 export async function listMine(user) {
   const orders = await Order.find({ user: user._id }).sort({ createdAt: -1 }).limit(50).lean();
-  const restaurants = await Restaurant.find({ _id: { $in: orders.map((o) => o.restaurant) } }, { name: 1 }).lean();
+  const restaurants = await Restaurant.find({ _id: { $in: orders.map((o) => o.restaurant) } }, { name: 1, lat: 1, lng: 1 }).lean();
+  const spots = new Map(restaurants.map((r) => [String(r._id), [r.lat, r.lng]]));
   const names = new Map(restaurants.map((r) => [String(r._id), r.name]));
   return orders.map((o) => ({
     id: String(o._id),
+    from: spots.get(o.restaurant) ?? null,
+    to: userLocation(user),
     restaurantName: names.get(o.restaurant) ?? o.restaurant,
     items: o.items,
     total: o.total,
     etaMinutes: o.etaMinutes,
-    status: o.status,
+    status: liveStatus(o),
     createdAt: o.createdAt,
   }));
 }
@@ -125,4 +128,26 @@ export async function cancelOrder(user, orderId) {
   order.status = "cancelled";
   await order.save();
   return { id: String(order._id), status: order.status, total: order.total };
+}
+
+// No restaurant system updates orders, so progress is estimated from elapsed time.
+function liveStatus(o) {
+  if (o.status !== "placed") return o.status;
+  const ratio = (Date.now() - new Date(o.createdAt).getTime()) / 60000 / Math.max(o.etaMinutes, 1);
+  if (ratio >= 1) return "delivered";
+  if (ratio >= 0.6) return "out_for_delivery";
+  if (ratio >= 0.25) return "preparing";
+  return "placed";
+}
+
+export async function trackOrder(user, orderId) {
+  const filter = orderId ? { _id: orderId, user: user._id } : { user: user._id };
+  const order = await Order.findOne(filter).sort({ createdAt: -1 }).lean();
+  if (!order) throw Object.assign(new Error("Order not found"), { status: 404 });
+  const status = liveStatus(order);
+  const elapsed = (Date.now() - order.createdAt.getTime()) / 60000;
+  const minutesLeft = ["delivered", "cancelled"].includes(status)
+    ? 0
+    : Math.max(0, Math.round(order.etaMinutes - elapsed));
+  return { id: String(order._id), status, minutesLeft, total: order.total, items: order.items, estimated: true };
 }

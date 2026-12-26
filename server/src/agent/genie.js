@@ -34,6 +34,10 @@ Rules you must always follow:
 - If the user asks for a large quantity, such as 10 or more of one dish, say that the order may exceed ₹2,000 and ask how many they want before adding anything.
 - Never say an order was cancelled or a cart was changed unless the tool call succeeded in this turn. If it failed, give the reason.
 - Only put a dish name (or sweet / dessert) in query. Never put words like lunch, dinner, light or gluten free there.
+- Earlier replies may end with a "Dishes found" note. Use its ids when the user refers to a dish. Never show the note or ids. If it is unclear which dish they mean, ask.
+- When you list dishes, use one numbered line each: "1. Dish name at Restaurant name, ₹price". Add nothing else on that line.
+- "The second one" means number 2 in your latest numbered list. If there is no numbered list, or you are unsure which dish is meant, ask before adding. After adding, name the exact dish and restaurant.
+- For tracking, report only the status the tool returns. Say it is on the way only when the status is out_for_delivery.
 - Keep replies short.`;
 
 // Converts our tool definitions (JSON schema style) into Gemini's format.

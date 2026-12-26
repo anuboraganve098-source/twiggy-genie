@@ -79,6 +79,11 @@ export const toolDefs = [
     input_schema: { type: "object", properties: {} },
   },
   {
+    name: "track_order",
+    description: "Get the status and minutes left for an order. Leave orderId empty for the latest order.",
+    input_schema: { type: "object", properties: { orderId: { type: "string" } } },
+  },
+  {
     name: "cancel_order",
     description: "Cancel one order. Call list_orders first to get the id, and only cancel after the user confirms.",
     input_schema: { type: "object", properties: { orderId: { type: "string" } }, required: ["orderId"] },
@@ -121,6 +126,8 @@ export async function runTool(user, name, input = {}) {
       return cart.clearCart(user);
     case "list_orders":
       return orders.listMine(user);
+    case "track_order":
+      return orders.trackOrder(user, input.orderId);
     case "cancel_order":
       return orders.cancelOrder(user, input.orderId);
     case "preview_order":

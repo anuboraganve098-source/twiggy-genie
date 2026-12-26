@@ -1,3 +1,4 @@
+import TrackMap from "./TrackMap";
 import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent, ReactNode } from "react";
 import "./App.css";
@@ -23,7 +24,37 @@ const PAY_APPS: Record<AppKey, { name: string; pkg: string; badge: string }> = {
 };
 
 type Obj = Record<string, any>;
-type Msg = { role: "user" | "assistant"; content: string; tools?: Obj[] };
+// Remembers which dishes were shown, keeping the numbers the user sees in the reply.
+function dishNote(results: any[], reply: string) {
+  const found = new Map<string, { id: string; name: string; place: string; price: number }>();
+  const walk = (v: any, place = "") => {
+    if (Array.isArray(v)) return v.forEach((x) => walk(x, place));
+    if (!v || typeof v !== "object") return;
+    const here = v.restaurant?.name ?? (v.topDishes || v.dishes ? v.name : place) ?? place;
+    if (v.id && v.name && v.price && !v.topDishes) found.set(v.id, { id: v.id, name: v.name, place: here ?? "", price: v.price });
+    else Object.values(v).forEach((x) => walk(x, here));
+  };
+  results.forEach((r) => walk(r.output));
+  const dishes = [...found.values()];
+  const describe = (d: (typeof dishes)[number]) => `${d.name}${d.place ? ` at ${d.place}` : ""}, ₹${d.price}, id ${d.id}`;
+
+  const numbered: string[] = [];
+  for (const line of reply.split("\n")) {
+    const match = line.match(/^\s*(\d+)[.)]\s+(.*)/);
+    if (!match) continue;
+    const text = match[2].toLowerCase();
+    // Best match: the dish name must appear; restaurant and price break ties.
+    const score = (d: (typeof dishes)[number]) =>
+      d.name.length + (d.place && text.includes(d.place.toLowerCase()) ? 1000 : 0) + (text.includes(`₹${d.price}`) ? 500 : 0);
+    const best = dishes.filter((d) => text.includes(d.name.toLowerCase())).sort((x, y) => score(y) - score(x))[0];
+    if (best) numbered.push(`number ${match[1]} = ${describe(best)}`);
+  }
+
+  const lines = numbered.length ? numbered : dishes.slice(0, 15).map(describe);
+  return lines.length ? `\n\n[Dishes found, for reference only: ${lines.join("; ")}]` : "";
+}
+
+type Msg = { role: "user" | "assistant"; content: string; tools?: Obj[]; note?: string; track?: Obj };
 type Tab = "home" | "chat" | "cart" | "orders" | "profile";
 type Screen = "splash" | "welcome" | "auth" | "app";
 
@@ -473,7 +504,7 @@ export default function App() {
   async function send(text: string) {
     const clean = text.trim();
     if (!clean || busy) return;
-    const history = messages.slice(-20).map(({ role, content }) => ({ role, content }));
+    const history = messages.slice(-20).map(({ role, content, note }) => ({ role, content: content + (note ?? "") }));
     setMessages((m) => [...m, { role: "user", content: clean }]);
     setInput("");
     setBusy(true);
@@ -487,7 +518,9 @@ export default function App() {
         ...t,
         error: data.toolResults?.[i]?.output?.error,
       }));
-      setMessages((m) => [...m, { role: "assistant", content: data.reply ?? "", tools }]);
+      const note = dishNote(data.toolResults ?? [], data.reply ?? "");
+      const track = (data.toolResults ?? []).find((t: Obj) => t.name === "track_order" && !t.output?.error)?.output;
+      setMessages((m) => [...m, { role: "assistant", content: data.reply ?? "", tools, note, track }]);
       const cancelled = (data.toolResults ?? []).some(
         (t: Obj) => t.name === "cancel_order" && !t.output?.error
       );
@@ -963,6 +996,10 @@ export default function App() {
             </div>
             <p className="meta">{(o.items ?? []).map((i: Obj) => `${i.quantity} × ${i.name}`).join(", ")}</p>
 
+            {step < 3 && o.from && o.to && (
+              <TrackMap from={o.from} to={o.to} createdAt={o.createdAt} etaMinutes={o.etaMinutes} />
+            )}
+
             <div className="tracker">
               {STEPS.map((label, i) => (
                 <div key={label} className={i <= step ? "t-step done" : "t-step"}>
@@ -1098,6 +1135,20 @@ export default function App() {
               {m.role === "assistant" && <div className="avatar">🧞</div>}
               <div className={`bubble ${m.role}`}>
                 {m.content}
+                {m.track && m.track.status !== "cancelled" && (
+                  <div className="chat-track">
+                    {STEPS.map((label, n) => {
+                      const current = ["placed", "preparing", "out_for_delivery", "delivered"].indexOf(m.track!.status);
+                      return (
+                        <div key={label} className={n <= current ? "done" : ""}>
+                          {n <= current ? "●" : "○"} {label}
+                        </div>
+                      );
+                    })}
+                    <small>Estimated: {m.track.minutesLeft} min left</small>
+                    <button type="button" className="link-btn" onClick={() => go("orders")}>View in Orders</button>
+                  </div>
+                )}
                 {m.tools && m.tools.length > 0 && (
                   <details className="tool-log">
                     <summary>Tool calls ({m.tools.length})</summary>
@@ -1193,9 +1244,9 @@ export default function App() {
         {tab === "orders" && ordersView}
         {tab === "profile" && profileView}
       </main>
-     {tab === "home" && !open && (
+    {["home", "cart", "orders"].includes(tab) && !open && (
   <>
-    {showHint && (
+    {showHint && tab === "home" && (
       <div className="genie-hint">
         <button type="button" className="genie-hint-text" onClick={() => { setShowHint(false); go("chat"); }}>
           👋 Hi, I'm Genie! Tell me what you're craving.

@@ -113,13 +113,33 @@ server.tool(
 
 server.tool(
   "place_order",
-  "Place the order. Only call this after the user has explicitly confirmed the summary from preview_order.",
-  {
-    reconfirmOverCap: z.boolean().optional(),
-  },
-  async (args) => {
+  "Place the order. The user is asked to approve it directly, so never approve on their behalf.",
+  {},
+  async () => {
     try {
-      return ok(await api("POST", "/orders/confirm", { confirmed: true, ...args }));
+      if (!server.server.getClientCapabilities()?.elicitation) {
+        throw new Error("This app cannot ask for your approval. Place the order in the Twiggy Genie web app: open the cart and tap Review order.");
+      }
+      const s = await api("POST", "/orders/preview");
+      if (!s.canPlace) throw new Error(s.problems.map((p) => p.message).join("; "));
+
+      const items = s.items.map((i) => `${i.quantity} x ${i.name}`).join(", ");
+      const warning = s.needsReconfirm ? ` This is over Rs ${s.cap}.` : "";
+      const answer = await server.server.elicitInput(
+        {
+          message: `Place this order from ${s.restaurant}? ${items}. Total Rs ${s.total}, about ${s.etaMinutes} minutes, to ${s.deliveryAddress}.${warning}`,
+          requestedSchema: {
+            type: "object",
+            properties: { approve: { type: "boolean", title: "Yes, place the order" } },
+            required: ["approve"],
+          },
+        },
+        { timeout: 300000 }
+      );
+      if (answer.action !== "accept" || answer.content?.approve !== true) {
+        return ok({ placed: false, message: "The user did not approve the order." });
+      }
+      return ok(await api("POST", "/orders/confirm", { confirmed: true, reconfirmOverCap: s.needsReconfirm }));
     } catch (e) {
       return fail(e);
     }
@@ -180,6 +200,21 @@ server.tool(
   async (args) => {
     try {
       return ok(await api("POST", "/auth/restrictions", args));
+    } catch (e) {
+      return fail(e);
+    }
+  }
+);
+
+server.tool(
+  "track_order",
+  "Get the status and minutes left for an order. Leave orderId empty for the latest order.",
+  { orderId: z.string().optional() },
+  async ({ orderId }) => {
+    try {
+      const id = orderId || (await api("GET", "/orders")).orders[0]?.id;
+      if (!id) throw new Error("No orders yet");
+      return ok(await api("GET", `/orders/${encodeURIComponent(id)}`));
     } catch (e) {
       return fail(e);
     }
