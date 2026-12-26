@@ -96,3 +96,18 @@ export async function listMine(user) {
     createdAt: o.createdAt,
   }));
 }
+export async function cancelOrder(user, orderId) {
+  const order = await Order.findOne({ _id: orderId, user: user._id });
+  if (!order) throw Object.assign(new Error("Order not found"), { status: 404 });
+  if (order.status === "cancelled") throw bad("This order is already cancelled");
+
+  // Same window as the "Placed" step in the app: the first quarter of the ETA.
+  const minutes = (Date.now() - order.createdAt.getTime()) / 60000;
+  if (order.status !== "placed" || minutes >= order.etaMinutes * 0.25) {
+    throw bad("It is too late to cancel this order");
+  }
+
+  order.status = "cancelled";
+  await order.save();
+  return { id: String(order._id), status: order.status, total: order.total };
+}

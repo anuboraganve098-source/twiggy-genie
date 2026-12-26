@@ -9,8 +9,8 @@ export const toolDefs = [
     input_schema: {
       type: "object",
       properties: {
-       query: { type: "string", description: "Dish name such as dosa, or sweet / dessert to list sweets" },
-       cuisine: { type: "string", description: "Restaurant cuisine name only, such as North Indian. Never use it for diet." },
+        query: { type: "string", description: "Dish name such as dosa, or sweet / dessert to list sweets" },
+        cuisine: { type: "string", description: "Restaurant cuisine name only, such as North Indian. Never use it for diet." },
         minSpice: { type: "number", description: "Minimum spice level from 1 (mild) to 5 (very hot). Use this for spicy or hot requests." },
         city: { type: "string" },
         maxPrice: { type: "number", description: "Max price per dish in rupees" },
@@ -26,7 +26,7 @@ export const toolDefs = [
       type: "object",
       properties: {
         restaurantId: { type: "string" },
-       query: { type: "string", description: "Dish name such as dosa, or sweet / dessert to list sweets" },
+        query: { type: "string", description: "Dish name such as dosa, or sweet / dessert to list sweets" },
         maxPrice: { type: "number" },
         maxEta: { type: "number" },
       },
@@ -38,10 +38,7 @@ export const toolDefs = [
     description: "Add a dish to the user's cart. A cart can only hold dishes from one restaurant.",
     input_schema: {
       type: "object",
-      properties: {
-        dishId: { type: "string" },
-        quantity: { type: "number" },
-      },
+      properties: { dishId: { type: "string" }, quantity: { type: "number" } },
       required: ["dishId"],
     },
   },
@@ -49,6 +46,26 @@ export const toolDefs = [
     name: "view_cart",
     description: "Show the cart, its total, and whether the total is over the ₹2,000 cap.",
     input_schema: { type: "object", properties: {} },
+  },
+  {
+    name: "remove_from_cart",
+    description: "Remove one dish from the cart, only when the user asks.",
+    input_schema: { type: "object", properties: { dishId: { type: "string" } }, required: ["dishId"] },
+  },
+  {
+    name: "clear_cart",
+    description: "Empty the cart. Only call this after the user asks or agrees.",
+    input_schema: { type: "object", properties: {} },
+  },
+  {
+    name: "list_orders",
+    description: "List the user's recent orders with their ids and status.",
+    input_schema: { type: "object", properties: {} },
+  },
+  {
+    name: "cancel_order",
+    description: "Cancel one order. Call list_orders first to get the id, and only cancel after the user confirms.",
+    input_schema: { type: "object", properties: { orderId: { type: "string" } }, required: ["orderId"] },
   },
   {
     name: "preview_order",
@@ -80,6 +97,14 @@ export async function runTool(user, name, input = {}) {
       return cart.addToCart(user, { dishId: input.dishId, quantity: input.quantity ?? 1 });
     case "view_cart":
       return cart.viewCart(user);
+    case "remove_from_cart":
+      return cart.removeItem(user, input.dishId);
+    case "clear_cart":
+      return cart.clearCart(user);
+    case "list_orders":
+      return orders.listMine(user);
+    case "cancel_order":
+      return orders.cancelOrder(user, input.orderId);
     case "preview_order":
       return orders.preview(user);
     case "place_order":

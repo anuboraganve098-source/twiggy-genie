@@ -45,6 +45,23 @@ const emptyForm = {
 const msg = (err: unknown) => (err instanceof Error ? err.message : "Something went wrong");
 const idOf = (o: Obj) => o._id ?? o.id;
 const emojiFor = (s: string) => EMOJIS[s.length % EMOJIS.length];
+const CUISINE_IMAGES: [string, string][] = [
+  ["biryani", "/images/biryani.jpg"],
+  ["dessert", "/images/sweets.jpg"],
+  ["sweet", "/images/sweets.jpg"],
+  ["south", "/images/south-indian.jpg"],
+  ["north", "/images/north-indian.jpg"],
+  ["chaat", "/images/chaat.jpg"],
+];
+const DEFAULT_IMAGE = "/images/default.jpg";
+
+// Uses the restaurant's own image if it has one, otherwise picks a photo by cuisine.
+function imageFor(o: Obj): string {
+  if (o.image) return o.image;
+  const cuisine = String(o.cuisine ?? "").toLowerCase();
+  const match = CUISINE_IMAGES.find(([key]) => cuisine.includes(key));
+  return match ? match[1] : DEFAULT_IMAGE;
+}
 
 // Payment link. On Android it opens the chosen app directly; elsewhere it uses the generic UPI link.
 function upiLink(app: AppKey, amount: number) {
@@ -147,6 +164,7 @@ export default function App() {
   const [paymentApp, setPaymentApp] = useState<AppKey>("gpay");
   const [orderDone, setOrderDone] = useState<Obj | null>(null);
   const [orders, setOrders] = useState<Obj[]>([]);
+  const [notice, setNotice] = useState("");
   const [profile, setProfile] = useState<Obj | null>(null);
   const [editingProfile, setEditingProfile] = useState(false);
   const [profileForm, setProfileForm] = useState({
@@ -162,6 +180,7 @@ export default function App() {
     pincode: "",
   });
   const [messages, setMessages] = useState<Msg[]>([]);
+   
   const [input, setInput] = useState("");
   const chatRef = useRef<HTMLDivElement>(null);
 
@@ -380,6 +399,27 @@ export default function App() {
       setError(msg(err));
     }
   }
+       async function removeFromCart(dishId?: string) {
+    setError("");
+    try {
+      await api(dishId ? `/cart/items/${dishId}` : "/cart", { method: "DELETE", token });
+      setPreview(null);
+      setPayMode(null);
+      await loadCart(token);
+    } catch (err) {
+      setError(msg(err));
+    }
+  }
+      async function cancelMyOrder(orderId: string) {
+    setError("");
+    try {
+      await api(`/orders/${orderId}/cancel`, { method: "POST", token });
+      setNotice("Your order has been cancelled.");
+    } catch (err) {
+      setError(msg(err));
+    }
+    await loadOrders(token);
+  }
 
   async function loadPreview() {
     setError("");
@@ -427,7 +467,7 @@ export default function App() {
     }
   }
 
-  async function send(text: string) {
+    async function send(text: string) {
     const clean = text.trim();
     if (!clean || busy) return;
     const history = messages.slice(-20);
@@ -441,15 +481,22 @@ export default function App() {
         token,
       });
       setMessages((m) => [...m, { role: "assistant", content: data.reply ?? "" }]);
+
+      const cancelled = (data.toolResults ?? []).some(
+        (t: Obj) => t.name === "cancel_order" && !t.output?.error
+      );
+      if (cancelled) {
+        setNotice("Your order has been cancelled.");
+        loadOrders(token);
+      }
+
       loadCart(token);
     } catch (err) {
       setError(msg(err));
     } finally {
       setBusy(false);
     }
-  }
-
-  // ---------- Splash ----------
+  }  // ---------- Splash ----------
   if (screen === "splash") {
     return (
       <div className="splash" onClick={() => setScreen("welcome")}>
@@ -655,7 +702,7 @@ export default function App() {
       <div className="grid-cards">
         {restaurants.map((r) => (
           <button key={idOf(r)} className="rest-card" onClick={() => openRestaurant(r)}>
-            <Photo className="rest-img" src={r.image} name={r.name ?? ""} />
+                        <Photo className="rest-img" src={imageFor(r)} name={r.name ?? ""} />
             <div className="rest-body">
               <div className="rest-top">
                 <h3>{r.name}</h3>
@@ -679,7 +726,7 @@ export default function App() {
       <button className="back" onClick={() => { setOpen(null); setMenu([]); }}>
         ← Back to restaurants
       </button>
-      <Photo className="detail-img" src={open.image} name={open.name ?? ""} />
+            <Photo className="detail-img" src={imageFor(open)} name={open.name ?? ""} />
       <h2>{open.name}</h2>
       <p className="meta">
         {open.city}
@@ -715,8 +762,10 @@ export default function App() {
           return (
             <div className="dish" key={id}>
               <span className={isVeg ? "veg-mark veg" : "veg-mark nonveg"} />
+             
               <div className="dish-info">
-                <p className="meta">
+  <h4>{d.name}</h4>
+           <p className="meta">
                   ₹{d.price}
                   {d.spiceLevel ? (
                     <>
@@ -757,9 +806,15 @@ export default function App() {
                   {i.quantity} × {i.name}
                 </span>
                 <span>₹{(i.price ?? 0) * (i.quantity ?? 0)}</span>
+                <button type="button" className="link-btn" onClick={() => removeFromCart(i.dish)}>
+  Remove
+</button>
               </div>
             ))}
           </div>
+          <button type="button" className="link-btn" onClick={() => removeFromCart()}>
+  Clear cart
+</button>
           <div className="bill">
             <span>Item total</span>
             <strong>₹{cartTotal}</strong>
@@ -867,6 +922,18 @@ export default function App() {
       {orders.length === 0 && <p className="empty-note">No orders yet. Place one from your cart.</p>}
 
       {orders.map((o) => {
+        if (o.status === "cancelled") {
+  return (
+    <div className="order-card" key={o.id}>
+      <div className="order-top">
+        <h3>{o.restaurantName}</h3>
+        <strong>₹{o.total}</strong>
+      </div>
+      <p className="meta">{(o.items ?? []).map((i: Obj) => `${i.quantity} × ${i.name}`).join(", ")}</p>
+      <p className="error">Cancelled</p>
+    </div>
+  );
+}
         const step = stepIndex(o, now);
         const left = minutesLeft(o, now);
         return (
@@ -896,6 +963,11 @@ export default function App() {
                 ? `${STEPS[step]} · about ${left} min left`
                 : `${STEPS[step]} · arriving soon`}
             </p>
+             {step === 0 && (
+  <button type="button" className="btn ghost full" onClick={() => cancelMyOrder(o.id)}>
+    Cancel order
+  </button>
+)}
           </div>
         );
       })}
@@ -1055,6 +1127,11 @@ export default function App() {
 
       <main className="content">
         {error && <div className="error">{error}</div>}
+        {notice && (
+  <div className="notice" role="status" onClick={() => setNotice("")}>
+    ✅ {notice} (tap to close)
+  </div>
+)}
         {tab === "home" && (open ? detailView : homeView)}
         {tab === "chat" && chatView}
         {tab === "cart" && cartView}

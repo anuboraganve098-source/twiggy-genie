@@ -125,6 +125,31 @@ server.tool(
     }
   }
 );
+  server.tool(
+  "remove_from_cart",
+  "Remove one dish from the cart, only when the user asks.",
+  { dishId: z.string() },
+  async ({ dishId }) => {
+    try {
+      return ok(await api("DELETE", `/cart/items/${encodeURIComponent(dishId)}`));
+    } catch (e) {
+      return fail(e);
+    }
+  }
+);
+
+server.tool(
+  "clear_cart",
+  "Empty the cart. Only call this after the user asks or agrees.",
+  {},
+  async () => {
+    try {
+      return ok(await api("DELETE", "/cart"));
+    } catch (e) {
+      return fail(e);
+    }
+  }
+);
 
 await server.connect(new StdioServerTransport());
 console.error("Twiggy Genie MCP server running");
