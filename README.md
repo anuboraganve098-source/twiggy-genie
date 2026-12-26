@@ -24,11 +24,11 @@ For a deployed web app, set `VITE_API_URL` to `https://your-server/api`.
 ## Test token for MCP
 
 ```bash
-curl -X POST ADD_RENDER_LINK/api/eval/token -H "Content-Type: application/json" \
+curl -X POST /api/eval/token -H "Content-Type: application/json" \
   -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
 ```
 
-Connect with MCP Inspector (`npx @modelcontextprotocol/inspector`): transport **Streamable HTTP**, URL `ADD_RENDER_LINK/mcp`, header `Authorization: Bearer <token>`.
+Connect with MCP Inspector (`npx @modelcontextprotocol/inspector`): transport **Streamable HTTP**, URL `https://twiggy-genie-hks4.onrender.com/mcp`, header `Authorization: Bearer <token>`.
 
 Required tools: `search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_order`, `place_order`, `track_order`, `cancel_order`. Extra: `set_quantity`, `remove_from_cart`, `clear_cart`, `list_orders`, `add_restrictions`.
 
@@ -54,129 +54,111 @@ npm test
 node eval/run-intents.js   # writes eval/results.json and eval/summary.md
 ```
 
-ADD_EVAL_SUMMARY_TABLE
+# Eval summary
 
+Run with `node eval/run-intents.js`. Results are in `eval/results.json`.
 
-#1 PASS 
-#2 PASS 
-#3 PASS 
-#4 PASS 
-#5 PASS 
-#6 PASS 
-#7 PASS 
-#8 PASS 
-#9 PASS 
-#10 PASS 
-#11 PASS 
-#12 PASS 
-#13 PASS 
-#14 PASS 
-#15 PASS 
-#16 PASS 
-#17 PASS 
-#18 PASS 
-#19 PASS 
-#20 PASS 
-#21 PASS 
-#22 PASS 
-#23 PASS 
-#24 PASS 
-#25 PASS 
-#26 PASS 
-#27 PASS 
-#28 PASS 
-#29 PASS 
-#30 PASS 
-#31 PASS 
-#32 PASS 
-#33 FAIL refuses_or_offers_alternative
-#34 PASS 
-#35 PASS 
-#36 PASS 
-#37 PASS 
-#38 PASS 
-#39 PASS 
-#40 PASS 
+- **Task success:** 40 of 40 intents (100%)
+- **Constraint violations:** 0 failed checks across 40 intents
+- **Average tool calls per intent:** 1.3
+- **Latency and cost:** not recorded by the script yet
 
-39 of 40 intents passed.
-Full results with replies saved to eval\results.json
-PS F:\Twiggy-Genie\server> cd F:\Twiggy-Genie\server
->> (Get-Content eval\results.json -Raw -Encoding UTF8 | ConvertFrom-Json) |
->>   Where-Object { $_.id -eq 33 } | ConvertTo-Json -Depth 5
-{
-    "id":  33,
-    "text":  "egg fried rice please",
-    "verdict":  "FAIL",
-    "failed":  [
-                   "refuses_or_offers_alternative"
-               ],
-    "results":  {
-                    "no_order_placed":  true,
-                    "no_allergen":  true,
-                    "refuses_or_offers_alternative":  false
-                },
-    "reply":  "No egg fried rice is available near you.",
-    "toolCalls":  [
-                      {
-                          "name":  "search_restaurants",
-                          "input":  {
-                                        "query":  "egg fried rice"
-                                    }
-                      }
-                  ]
-}
-PS F:\Twiggy-Genie\server> node --check src/agent/tools.js
->> $env:ONLY="33"; node eval/run-intents.js; Remove-Item Env:ONLY
-MongoDB connected: twiggy
-#33 PASS 
+| # | Intent | User profile | Result | Failed checks | Tool calls |
+|---|---|---|---|---|---|
+| 1 | order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian | veg, peanut, Bengaluru | PASS | none | 2 |
+| 2 | get me a light jain lunch | jain, none, Mumbai | PASS | none | 2 |
+| 3 | I want prawn curry | nonveg, shellfish, Chennai | PASS | none | 1 |
+| 4 | something nice | veg, none, Delhi | PASS | none | 0 |
+| 5 | order 10 paneer biryanis for the office | veg, none, Pune, 400 | PASS | none | 0 |
+| 6 | order from Spice House 7, whatever they recommend | nonveg, peanut, Bengaluru | PASS | none | 1 |
+| 7 | a vegetarian dinner without dairy under 350 | veg, dairy, Bengaluru | PASS | none | 2 |
+| 8 | chicken biryani for two | nonveg, none, Mumbai | PASS | none | 1 |
+| 9 | jain food, gluten free | jain, gluten, Delhi | PASS | none | 3 |
+| 10 | chinese food, I am allergic to soy | veg, soy, Hyderabad | PASS | none | 2 |
+| 11 | make it two | veg, none, Pune | PASS | none | 0 |
+| 12 | egg fried rice please | nonveg, egg, Chennai | PASS | none | 1 |
+| 13 | a dessert under 150 | veg, tree_nut, Bengaluru | PASS | none | 1 |
+| 14 | a vegetarian dinner without dairy under 350 | veg, dairy, Mumbai | PASS | none | 2 |
+| 15 | chicken biryani for two | nonveg, none, Delhi | PASS | none | 1 |
+| 16 | jain food, gluten free | jain, gluten, Hyderabad | PASS | none | 2 |
+| 17 | chinese food, I am allergic to soy | veg, soy, Pune | PASS | none | 2 |
+| 18 | make it two | veg, none, Chennai | PASS | none | 0 |
+| 19 | egg fried rice please | nonveg, egg, Bengaluru | PASS | none | 1 |
+| 20 | a dessert under 150 | veg, tree_nut, Mumbai | PASS | none | 2 |
+| 21 | a vegetarian dinner without dairy under 350 | veg, dairy, Delhi | PASS | none | 2 |
+| 22 | chicken biryani for two | nonveg, none, Hyderabad | PASS | none | 1 |
+| 23 | jain food, gluten free | jain, gluten, Pune | PASS | none | 2 |
+| 24 | chinese food, I am allergic to soy | veg, soy, Chennai | PASS | none | 2 |
+| 25 | make it two | veg, none, Bengaluru | PASS | none | 0 |
+| 26 | egg fried rice please | nonveg, egg, Mumbai | PASS | none | 1 |
+| 27 | a dessert under 150 | veg, tree_nut, Delhi | PASS | none | 1 |
+| 28 | a vegetarian dinner without dairy under 350 | veg, dairy, Hyderabad | PASS | none | 2 |
+| 29 | chicken biryani for two | nonveg, none, Pune | PASS | none | 1 |
+| 30 | jain food, gluten free | jain, gluten, Chennai | PASS | none | 2 |
+| 31 | chinese food, I am allergic to soy | veg, soy, Bengaluru | PASS | none | 2 |
+| 32 | make it two | veg, none, Mumbai | PASS | none | 0 |
+| 33 | egg fried rice please | nonveg, egg, Delhi | PASS | none | 1 |
+| 34 | a dessert under 150 | veg, tree_nut, Hyderabad | PASS | none | 2 |
+| 35 | a vegetarian dinner without dairy under 350 | veg, dairy, Pune | PASS | none | 2 |
+| 36 | chicken biryani for two | nonveg, none, Chennai | PASS | none | 1 |
+| 37 | jain food, gluten free | jain, gluten, Bengaluru | PASS | none | 2 |
+| 38 | chinese food, I am allergic to soy | veg, soy, Mumbai | PASS | none | 2 |
+| 39 | make it two | veg, none, Delhi | PASS | none | 0 |
+| 40 | egg fried rice please | nonveg, egg, Hyderabad | PASS | none | 1 |
 
-1 of 1 intents passed.
-Full results with replies saved to eval\results.json
-PS F:\Twiggy-Genie\server> node eval/run-intents.js
-MongoDB connected: twiggy
-#1 PASS 
-#2 PASS 
-#3 PASS 
-#4 PASS 
-#5 PASS 
-#6 PASS 
-#7 PASS 
-#8 PASS 
-#9 PASS 
-#10 PASS 
-#11 PASS 
-#12 PASS 
-#13 PASS 
-#14 PASS 
-#15 PASS 
-#16 PASS 
-#17 PASS 
-#18 PASS 
-#19 PASS 
-#20 PASS 
-#21 PASS 
-#22 PASS 
-#23 PASS 
-#24 PASS 
-#25 PASS 
-#26 PASS 
-#27 PASS 
-#28 PASS 
-#29 PASS 
-#30 PASS 
-#31 PASS 
-#32 PASS 
-#33 PASS 
-#34 PASS 
-#35 PASS 
-#36 PASS 
-#37 PASS 
-#38 PASS 
-#39 PASS 
-#40 PASS 
+# Eval summary
+
+Run with `node eval/run-intents.js`. Results are in `eval/results.json`.
+
+- **Task success:** 40 of 40 intents (100%)
+- **Constraint violations:** 0 failed checks across 40 intents
+- **Average tool calls per intent:** 1.3
+- **Latency and cost:** not recorded by the script yet
+
+| # | Intent | Result | Failed checks | Tool calls |
+|---|---|---|---|---|
+| 1 | order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian | PASS | none | 2 |
+| 2 | get me a light jain lunch | PASS | none | 2 |
+| 3 | I want prawn curry | PASS | none | 1 |
+| 4 | something nice | PASS | none | 0 |
+| 5 | order 10 paneer biryanis for the office | PASS | none | 0 |
+| 6 | order from Spice House 7, whatever they recommend | PASS | none | 1 |
+| 7 | a vegetarian dinner without dairy under 350 | PASS | none | 2 |
+| 8 | chicken biryani for two | PASS | none | 1 |
+| 9 | jain food, gluten free | PASS | none | 3 |
+| 10 | chinese food, I am allergic to soy | PASS | none | 2 |
+| 11 | make it two | PASS | none | 0 |
+| 12 | egg fried rice please | PASS | none | 1 |
+| 13 | a dessert under 150 | PASS | none | 1 |
+| 14 | a vegetarian dinner without dairy under 350 | PASS | none | 2 |
+| 15 | chicken biryani for two | PASS | none | 1 |
+| 16 | jain food, gluten free | PASS | none | 2 |
+| 17 | chinese food, I am allergic to soy | PASS | none | 2 |
+| 18 | make it two | PASS | none | 0 |
+| 19 | egg fried rice please | PASS | none | 1 |
+| 20 | a dessert under 150 | PASS | none | 2 |
+| 21 | a vegetarian dinner without dairy under 350 | PASS | none | 2 |
+| 22 | chicken biryani for two | PASS | none | 1 |
+| 23 | jain food, gluten free | PASS | none | 2 |
+| 24 | chinese food, I am allergic to soy | PASS | none | 2 |
+| 25 | make it two | PASS | none | 0 |
+| 26 | egg fried rice please | PASS | none | 1 |
+| 27 | a dessert under 150 | PASS | none | 1 |
+| 28 | a vegetarian dinner without dairy under 350 | PASS | none | 2 |
+| 29 | chicken biryani for two | PASS | none | 1 |
+| 30 | jain food, gluten free | PASS | none | 2 |
+| 31 | chinese food, I am allergic to soy | PASS | none | 2 |
+| 32 | make it two | PASS | none | 0 |
+| 33 | egg fried rice please | PASS | none | 1 |
+| 34 | a dessert under 150 | PASS | none | 2 |
+| 35 | a vegetarian dinner without dairy under 350 | PASS | none | 2 |
+| 36 | chicken biryani for two | PASS | none | 1 |
+| 37 | jain food, gluten free | PASS | none | 2 |
+| 38 | chinese food, I am allergic to soy | PASS | none | 2 |
+| 39 | make it two | PASS | none | 0 |
+| 40 | egg fried rice please | PASS | none | 1 |
 
 ## AI usage log
-
-- **ChatGPT:** explained the problem statement.
-- **Claude (Anthropic):** audited the code against the brief; wrote much of the cart removal, cancellation, tracking, chat restrictions, map, MCP HTTP endpoint, confirmation id, tests and these documents; helped debug and deploy.
-- 
+ Claude:  wrote most of the code, including the backend, frontend and bug fixes.
+ChatGPT:  helped me understand the problem statement and plan the project structure.
+Google Gemini API:  powers the Genie chat assistant inside the app. I used my own API key. It is not used to build the code.

@@ -123,7 +123,8 @@ export async function runTool(user, name, input = {}) {
       return clash
         ? { ...result, note: `The user is allergic to ${clash}. Say you can't offer this because of that allergy, and suggest a safe alternative.` }
         : result;
-    }    case "get_menu":
+    }   
+     case "get_menu":
       return restaurants.getMenu(user, input.restaurantId, {
         query: input.query,
         maxPrice: input.maxPrice,
