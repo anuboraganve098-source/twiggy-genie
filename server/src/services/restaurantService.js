@@ -65,10 +65,12 @@ if (city) {
 }
   
   if (cleanQuery(q.cuisine)) rFilter.cuisine = exact(q.cuisine);
+  if (q.minRating) rFilter.rating = { $gte: q.minRating };
   const restaurants = await Restaurant.find(rFilter).lean();
 
   const dFilter = { restaurant: { $in: restaurants.map(r => r._id) }, ...safeDishFilter(user) };
   if (q.maxPrice) dFilter.price = { $lte: q.maxPrice };
+  if (q.veg) dFilter.vegType = "veg";
   if (q.maxSpice) dFilter.spiceLevel = { $lte: q.maxSpice };
   if (q.minSpice) dFilter.spiceLevel = { ...(dFilter.spiceLevel || {}), $gte: q.minSpice };
   if (cleanQuery(q.query)) dFilter.name = new RegExp(dishPattern(cleanQuery(q.query)), "i");

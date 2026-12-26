@@ -2,9 +2,14 @@ import * as restaurants from "../services/restaurantService.js";
 import * as cart from "../services/cartService.js";
 import * as orders from "../services/orderService.js";
 
-import { addRestrictions } from "../services/guardrailService.js";
+import { addRestrictions, effectiveRules } from "../services/guardrailService.js";
 
 export const toolDefs = [
+  {
+    name: "set_quantity",
+    description: "Change how many of a dish already in the cart, e.g. 'make it two'. Call view_cart first to get the dishId.",
+    input_schema: { type: "object", properties: { dishId: { type: "string" }, quantity: { type: "number" } }, required: ["dishId", "quantity"] },
+  },
   {
     name: "add_restrictions",
     description: "Call first whenever the user mentions an allergy, an ingredient to avoid, or a stricter diet.",
@@ -26,6 +31,8 @@ export const toolDefs = [
        cuisine: { type: "string", description: "Restaurant cuisine name only, such as North Indian. Never use it for diet." },
         minSpice: { type: "number", description: "Minimum spice level from 1 (mild) to 5 (very hot). Use this for spicy or hot requests." },
         city: { type: "string" },
+        minRating: { type: "number", description: "Minimum restaurant rating, 0 to 5" },
+        veg: { type: "boolean", description: "Only vegetarian dishes" },
         maxPrice: { type: "number", description: "Max price per dish in rupees" },
         maxEta: { type: "number", description: "Max minutes until delivery" },
         limit: { type: "number" },
@@ -109,9 +116,14 @@ export async function runTool(user, name, input = {}) {
   switch (name) {
     case "add_restrictions":
       return addRestrictions(user, input);
-    case "search_restaurants":
-      return restaurants.searchRestaurants(user, { limit: 10, ...input });
-    case "get_menu":
+       case "search_restaurants": {
+      const result = await restaurants.searchRestaurants(user, { limit: 10, ...input });
+      const query = String(input.query ?? "").toLowerCase();
+      const clash = effectiveRules(user).allergies.find((a) => query.includes(a.replace("_", " ")));
+      return clash
+        ? { ...result, note: `The user is allergic to ${clash}. Say you can't offer this because of that allergy, and suggest a safe alternative.` }
+        : result;
+    }    case "get_menu":
       return restaurants.getMenu(user, input.restaurantId, {
         query: input.query,
         maxPrice: input.maxPrice,
@@ -119,6 +131,8 @@ export async function runTool(user, name, input = {}) {
       });
     case "add_to_cart":
       return cart.addToCart(user, { dishId: input.dishId, quantity: input.quantity ?? 1 });
+    case "set_quantity":
+      return cart.setQuantity(user, input.dishId, input.quantity);
     case "view_cart":
       return cart.viewCart(user);
     case "remove_from_cart":

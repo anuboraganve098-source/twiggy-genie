@@ -56,3 +56,14 @@ export async function clearCart(user) {
   await Cart.deleteOne({ user: user._id });
   return viewCart(user);
 }
+
+// "Make it two": sets the exact quantity of a dish that is already in the cart.
+export async function setQuantity(user, dishId, quantity) {
+  const q = Number(quantity);
+  if (!Number.isInteger(q) || q < 1 || q > 20) {
+    throw Object.assign(new Error("Quantity must be from 1 to 20"), { status: 400 });
+  }
+  const r = await Cart.updateOne({ user: user._id, "items.dish": dishId }, { $set: { "items.$.quantity": q } });
+  if (!r.matchedCount) throw Object.assign(new Error("That dish is not in the cart"), { status: 404 });
+  return viewCart(user);
+}

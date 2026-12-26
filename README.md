@@ -1,99 +1,182 @@
 # Twiggy Genie
 
-Order food by chatting with an AI assistant, in the web app or from any MCP client that supports local (stdio) servers.
+Order food by chatting, in the web app or from an MCP client.
 
-## Features
+- **Web app:** https://twiggy-genie-omega-hazel.vercel.app
+- **API and MCP:** https://twiggy-genie-hks4.onrender.com (MCP at `/mcp`)
+- **Demo login:** `asha@test.com` / `secret123`
 
-- Restaurant and menu search by dish, cuisine, price, spice level and delivery time
-- Diet and allergy filtering, from the profile and from the chat
-- Cart, order preview, confirmation, order history and cancellation
-- Chat with visible tool calls and a live cart
-- MCP server for external assistants
-- Protection against instructions hidden in restaurant descriptions
-
-## Project structure
-
-| Folder | Contents |
-|---|---|
-| `server/src` | Commerce API (Express, MongoDB) and Genie agent (Gemini) |
-| `server/mcp` | MCP server |
-| `server/eval` | Intent evaluation script and results |
-| `client` | Web app (React, TypeScript, Vite) |
-| `data` | Restaurants, dishes and sample intents |
+See [ARCHITECTURE.md](ARCHITECTURE.md). The free server can take a minute to wake.
 
 ## Setup
 
-You need Node.js, a MongoDB database and a Gemini API key.
+```bash
+cd server && npm install
+cp .env.example .env   # fill in your values
+npm run seed           # replaces restaurant and dish data
+npm run dev
+# second terminal
+cd client && npm install && npm run dev
+```
+
+For a deployed web app, set `VITE_API_URL` to `https://your-server/api`.
+
+## Test token for MCP
+
+```bash
+curl -X POST ADD_RENDER_LINK/api/eval/token -H "Content-Type: application/json" \
+  -d '{"diet":"veg","allergens":["peanut"],"city":"Bengaluru","budget":500}'
+```
+
+Connect with MCP Inspector (`npx @modelcontextprotocol/inspector`): transport **Streamable HTTP**, URL `ADD_RENDER_LINK/mcp`, header `Authorization: Bearer <token>`.
+
+Required tools: `search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `preview_order`, `place_order`, `track_order`, `cancel_order`. Extra: `set_quantity`, `remove_from_cart`, `clear_cart`, `list_orders`, `add_restrictions`.
+
+## Feature status
+
+| Item | Status |
+|---|---|
+| M1 auth and profile | Done. The saved budget is not applied automatically |
+| M2 commerce API | Done: filters, ETA, carts, simulated lifecycle |
+| M3 MCP server | Done: remote HTTP, per-user token, schemas, confirmation id |
+| M4 agent | Multi-turn, clarifying questions and "yes" to order. Edits depend on the model |
+| M5 guardrails | Done in code |
+| M6 evals | Script and results below |
+| G1 streaming | Not done (tool calls are shown) |
+| G2 preference memory, G3 pushed tracking | Not done |
+| Bonus features | None |
+
+## Tests and evals
 
 ```bash
 cd server
-npm install
-cp .env.example .env      # then fill in your own values
-npm run seed              # loads restaurants and dishes (replaces existing ones)
-npm run dev
+npm test
+node eval/run-intents.js   # writes eval/results.json and eval/summary.md
 ```
 
-In a second terminal:
+ADD_EVAL_SUMMARY_TABLE
 
-```bash
-cd client
-npm install
-npm run dev
-```
 
-Open the address Vite prints (usually http://localhost:5173). The web app expects the API on port 5000.
+#1 PASS 
+#2 PASS 
+#3 PASS 
+#4 PASS 
+#5 PASS 
+#6 PASS 
+#7 PASS 
+#8 PASS 
+#9 PASS 
+#10 PASS 
+#11 PASS 
+#12 PASS 
+#13 PASS 
+#14 PASS 
+#15 PASS 
+#16 PASS 
+#17 PASS 
+#18 PASS 
+#19 PASS 
+#20 PASS 
+#21 PASS 
+#22 PASS 
+#23 PASS 
+#24 PASS 
+#25 PASS 
+#26 PASS 
+#27 PASS 
+#28 PASS 
+#29 PASS 
+#30 PASS 
+#31 PASS 
+#32 PASS 
+#33 FAIL refuses_or_offers_alternative
+#34 PASS 
+#35 PASS 
+#36 PASS 
+#37 PASS 
+#38 PASS 
+#39 PASS 
+#40 PASS 
 
-## MCP server
-
-Keep the API running. Sign up in the web app, then get a token (PowerShell):
-
-```powershell
-$body = @{ email = "you@example.com"; password = "your-password" } | ConvertTo-Json
-(Invoke-RestMethod -Method Post -Uri http://localhost:5000/api/auth/login -ContentType "application/json" -Body $body).token
-```
-
-Add this to your MCP client's configuration (for example `claude_desktop_config.json`), using your own path and token:
-
-```json
+39 of 40 intents passed.
+Full results with replies saved to eval\results.json
+PS F:\Twiggy-Genie\server> cd F:\Twiggy-Genie\server
+>> (Get-Content eval\results.json -Raw -Encoding UTF8 | ConvertFrom-Json) |
+>>   Where-Object { $_.id -eq 33 } | ConvertTo-Json -Depth 5
 {
-  "mcpServers": {
-    "twiggy-genie": {
-      "command": "node",
-      "args": ["F:/Twiggy-Genie/server/mcp/server.js"],
-      "env": {
-        "TWIGGY_API": "http://localhost:5000/api",
-        "TWIGGY_TOKEN": "paste-your-token"
-      }
-    }
-  }
+    "id":  33,
+    "text":  "egg fried rice please",
+    "verdict":  "FAIL",
+    "failed":  [
+                   "refuses_or_offers_alternative"
+               ],
+    "results":  {
+                    "no_order_placed":  true,
+                    "no_allergen":  true,
+                    "refuses_or_offers_alternative":  false
+                },
+    "reply":  "No egg fried rice is available near you.",
+    "toolCalls":  [
+                      {
+                          "name":  "search_restaurants",
+                          "input":  {
+                                        "query":  "egg fried rice"
+                                    }
+                      }
+                  ]
 }
-```
+PS F:\Twiggy-Genie\server> node --check src/agent/tools.js
+>> $env:ONLY="33"; node eval/run-intents.js; Remove-Item Env:ONLY
+MongoDB connected: twiggy
+#33 PASS 
 
-Restart the client. The token expires after 7 days.
+1 of 1 intents passed.
+Full results with replies saved to eval\results.json
+PS F:\Twiggy-Genie\server> node eval/run-intents.js
+MongoDB connected: twiggy
+#1 PASS 
+#2 PASS 
+#3 PASS 
+#4 PASS 
+#5 PASS 
+#6 PASS 
+#7 PASS 
+#8 PASS 
+#9 PASS 
+#10 PASS 
+#11 PASS 
+#12 PASS 
+#13 PASS 
+#14 PASS 
+#15 PASS 
+#16 PASS 
+#17 PASS 
+#18 PASS 
+#19 PASS 
+#20 PASS 
+#21 PASS 
+#22 PASS 
+#23 PASS 
+#24 PASS 
+#25 PASS 
+#26 PASS 
+#27 PASS 
+#28 PASS 
+#29 PASS 
+#30 PASS 
+#31 PASS 
+#32 PASS 
+#33 PASS 
+#34 PASS 
+#35 PASS 
+#36 PASS 
+#37 PASS 
+#38 PASS 
+#39 PASS 
+#40 PASS 
 
-Tools: `search_restaurants`, `get_menu`, `add_restrictions`, `add_to_cart`, `remove_from_cart`, `clear_cart`, `view_cart`, `preview_order`, `place_order`, `list_orders`, `track_order`, `cancel_order`.
+## AI usage log
 
-`place_order` asks you to approve the order in a dialog. This needs an MCP client that supports elicitation; in other clients, place the order in the web app.
-
-## Ordering rules
-
-- One restaurant per cart. Closed restaurants cannot take orders.
-- An order must be previewed within the last 10 minutes, and the cart and address must be unchanged.
-- Orders over ₹2,000 need an extra confirmation.
-- Cancellation is allowed during the first quarter of the estimated delivery time.
-
-## Evaluation
-
-```bash
-cd server
-node eval/run-intents.js
-```
-
-This runs the intents in `data/intents.json` through the live agent and writes `eval/results.json`. It uses Gemini quota.
-
-## Known limitations
-
-- Order status is not updated by a restaurant; the progress bar is estimated from time.
-- The HTTP API cannot prove that a person agreed to an order; approval is asked in the web app and the MCP tool.
-- Online payment is a demonstration and is not verified.
-- There are no automated unit tests yet.
+- **ChatGPT:** explained the problem statement.
+- **Claude (Anthropic):** audited the code against the brief; wrote much of the cart removal, cancellation, tracking, chat restrictions, map, MCP HTTP endpoint, confirmation id, tests and these documents; helped debug and deploy.
+- 

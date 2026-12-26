@@ -35,7 +35,7 @@ export async function signup(req, res) {
     password: passwordHash,
     allergies: normalizeAllergens(data.allergies || []),
   });
-  res.status(201).json({ message: "Signed up" });
+  res.status(201).json({ error: "Signed up" });
 }
 
 export async function login(req, res) {
@@ -44,7 +44,7 @@ export async function login(req, res) {
     .parse(req.body);
   const user = await User.findOne({ email });
   if (!user || !(await bcrypt.compare(password, user.password))) {
-    return res.status(401).json({ message: "Invalid email or password" });
+    return res.status(401).json({ error: "Invalid email or password" });
   }
   const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, { expiresIn: "7d" });
   res.json({ token });
@@ -57,7 +57,7 @@ export async function updateProfile(req, res) {
   } = req.body;
 
   if (pincode !== undefined && !/^(\d{6})?$/.test(pincode)) {
-    return res.status(400).json({ message: "Pincode must be 6 digits" });
+    return res.status(400).json({ error: "Pincode must be 6 digits" });
   }
 
   if (name !== undefined) req.user.name = name;
@@ -74,7 +74,7 @@ export async function updateProfile(req, res) {
   if (lng !== undefined) req.user.lng = lng;
 
   await req.user.save();
-  res.json({ message: "Profile updated" });
+  res.json({ error: "Profile updated" });
 }
 
 export async function getProfile(req, res) {
@@ -94,7 +94,7 @@ export async function clearRestrictions(req, res) {
   req.user.sessionAllergies = [];
   req.user.sessionDiet = "";
   await req.user.save();
-  res.json({ message: "Cleared" });
+  res.json({ error: "Cleared" });
 }
 
 // Creates a fresh user for automated tests. The token works for the API and /mcp.

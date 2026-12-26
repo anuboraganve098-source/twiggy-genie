@@ -11,6 +11,8 @@ const searchSchema = z.object({
   minSpice: num.int().min(1).max(5).optional(),
   maxSpice: num.int().min(1).max(5).optional(),
   limit: num.int().min(1).max(25).default(10),
+  minRating: num.min(0).max(5).optional(),
+  veg: z.enum(["true", "false"]).transform((v) => v === "true").optional(),
 });
 const menuSchema = searchSchema.pick({ query: true, maxPrice: true, maxEta: true });
 

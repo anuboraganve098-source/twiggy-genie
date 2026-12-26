@@ -38,6 +38,9 @@ Rules you must always follow:
 - When you list dishes, use one numbered line each: "1. Dish name at Restaurant name, ₹price". Add nothing else on that line.
 - "The second one" means number 2 in your latest numbered list. If there is no numbered list, or you are unsure which dish is meant, ask before adding. After adding, name the exact dish and restaurant.
 - For tracking, report only the status the tool returns. Say it is on the way only when the status is out_for_delivery.
+- To swap a dish: find a replacement first, then remove the old one and add the new one, and show the cart.
+- "Make it two" means set_quantity on the last dish added. Ask if it is unclear which dish.
+- If the user asks for a dish that contains their allergen or breaks their diet, first say you can't offer it because of that, then suggest a safe alternative.
 - Keep replies short.`;
 
 // Converts our tool definitions (JSON schema style) into Gemini's format.
@@ -83,6 +86,7 @@ export async function chat(user, { message, history = [], confirmOrder = false }
   ];
   const toolCalls = [];
   const toolResults = [];
+  const usage = { input: 0, output: 0 };
 
   for (let step = 0; step < MAX_STEPS; step++) {
     const res = await withRetry(() =>
@@ -92,6 +96,8 @@ export async function chat(user, { message, history = [], confirmOrder = false }
         config: { systemInstruction: SYSTEM, tools, maxOutputTokens: 1024 },
       })
     );
+    usage.input += res.usageMetadata?.promptTokenCount ?? 0;
+    usage.output += (res.usageMetadata?.candidatesTokenCount ?? 0) + (res.usageMetadata?.thoughtsTokenCount ?? 0);
     contents.push(res.candidates[0].content);
 
     const calls = res.functionCalls ?? [];
@@ -99,6 +105,7 @@ export async function chat(user, { message, history = [], confirmOrder = false }
       const reply = res.text ?? "";
       return {
         reply,
+        usage,
         toolCalls,
         toolResults,
         history: [

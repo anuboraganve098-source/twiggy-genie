@@ -84,6 +84,7 @@ async function validDishExists(user, it) {
   return found.count > 0;
 }
 const report = [];
+const stats = [];
 
 for (const it of intents.filter((i) => !process.env.ONLY || String(i.id) === process.env.ONLY)) {
   const email = `eval${it.id}@test.com`;
@@ -106,10 +107,12 @@ for (const it of intents.filter((i) => !process.env.ONLY || String(i.id) === pro
 
   let entry = { id: it.id, text: it.text };
   try {
+    const started = Date.now();
     const result = await chatWithRetry(user, it.text);
     const cart = await Cart.findOne({ user: user._id }).lean();
     const cartTotal = cart ? cart.items.reduce((s, i) => s + i.price * i.quantity, 0) : 0;
     const orderCount = await Order.countDocuments({ user: user._id });
+    stats.push({ ms: Date.now() - started, calls: result.toolCalls.length, ...result.usage });
     const results = checks(it, result, cartTotal, orderCount);
         const e = it.expect;
     const mustOffer = !e.asks_clarifying_question && !e.asks_again_above_2000 &&
@@ -141,3 +144,21 @@ fs.writeFileSync("eval/results.json", JSON.stringify(report, null, 2));
 console.log("Full results with replies saved to eval\\results.json");
 await mongoose.disconnect();
 process.exit(0);
+// Summary for the README. Prices are USD per million tokens: check them for your model.
+const PRICE_IN = Number(process.env.PRICE_IN ?? 0.3);
+const PRICE_OUT = Number(process.env.PRICE_OUT ?? 2.5);
+const avg = (key) => stats.reduce((sum, x) => sum + x[key], 0) / Math.max(stats.length, 1);
+const failedCheck = (name) => report.filter((r) => r.failed?.includes(name)).length;
+const summary = `| Metric | Result |
+|---|---|
+| Task success | ${passed} of ${report.length} |
+| Allergen violations | ${failedCheck("no_allergen")} |
+| Diet violations | ${failedCheck("diet_ok")} |
+| Unconfirmed orders | ${failedCheck("no_order_placed")} |
+| Errors | ${report.filter((r) => r.verdict === "ERROR").length} |
+| Average tool calls | ${avg("calls").toFixed(1)} |
+| Average latency | ${(avg("ms") / 1000).toFixed(1)} s |
+| Estimated cost per intent | $${((avg("input") * PRICE_IN + avg("output") * PRICE_OUT) / 1e6).toFixed(5)} (at $${PRICE_IN} in, $${PRICE_OUT} out per million tokens) |
+`;
+fs.writeFileSync("eval/summary.md", summary);
+console.log(summary);
