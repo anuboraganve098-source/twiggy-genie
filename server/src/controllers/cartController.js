@@ -13,6 +13,7 @@ export async function addItem(req, res) {
 export async function getCart(req, res) {
   res.json(await svc.viewCart(req.user));
 }
+
 export async function removeItem(req, res) {
   res.json(await svc.removeItem(req.user, req.params.dishId));
 }

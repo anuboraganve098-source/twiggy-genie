@@ -1,5 +1,6 @@
 import { GoogleGenAI, Type } from "@google/genai";
 import { toolDefs, placeOrderDef, runTool } from "./tools.js";
+import { addRestrictions, restrictionsFromText } from "../services/guardrailService.js";
 
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 const MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
@@ -37,6 +38,7 @@ Rules you must always follow:
 // Converts our tool definitions (JSON schema style) into Gemini's format.
 function convert(s) {
   const out = { type: Type[s.type.toUpperCase()] };
+  if (s.items) out.items = convert(s.items);
   if (s.description) out.description = s.description;
   if (s.properties && Object.keys(s.properties).length) {
     out.properties = Object.fromEntries(
@@ -56,6 +58,9 @@ function toGemini(def) {
 }
 
 export async function chat(user, { message, history = [], confirmOrder = false }) {
+  const said = restrictionsFromText(message);
+  if (said.allergens.length || said.diet) await addRestrictions(user, said);
+
   const defs = confirmOrder ? [...toolDefs, placeOrderDef] : toolDefs;
   const tools = [{ functionDeclarations: defs.map(toGemini) }];
 

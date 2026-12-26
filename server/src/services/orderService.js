@@ -96,6 +96,7 @@ export async function listMine(user) {
     createdAt: o.createdAt,
   }));
 }
+
 export async function cancelOrder(user, orderId) {
   const order = await Order.findOne({ _id: orderId, user: user._id });
   if (!order) throw Object.assign(new Error("Order not found"), { status: 404 });

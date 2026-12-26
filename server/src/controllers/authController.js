@@ -2,7 +2,7 @@ import jwt from "jsonwebtoken";
 import bcrypt from "bcryptjs";
 import { z } from "zod";
 import User from "../models/User.js";
-import { normalizeAllergens } from "../services/guardrailService.js";
+import { normalizeAllergens, addRestrictions } from "../services/guardrailService.js";
 
 // Six digits, or an empty string when the user has not entered one yet.
 const pincodeField = z.string().regex(/^\d{6}$/, "Pincode must be 6 digits").or(z.literal(""));
@@ -81,4 +81,18 @@ export async function getProfile(req, res) {
   const user = req.user.toObject ? req.user.toObject() : req.user;
   const { password, ...profile } = user;
   res.json(profile);
+}
+
+export async function restrict(req, res) {
+  const data = z
+    .object({ allergens: z.array(z.string()).optional(), diet: z.enum(["veg", "eggetarian", "jain"]).optional() })
+    .parse(req.body);
+  res.json(await addRestrictions(req.user, data));
+}
+
+export async function clearRestrictions(req, res) {
+  req.user.sessionAllergies = [];
+  req.user.sessionDiet = "";
+  await req.user.save();
+  res.json({ message: "Cleared" });
 }

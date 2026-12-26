@@ -23,7 +23,7 @@ const PAY_APPS: Record<AppKey, { name: string; pkg: string; badge: string }> = {
 };
 
 type Obj = Record<string, any>;
-type Msg = { role: "user" | "assistant"; content: string };
+type Msg = { role: "user" | "assistant"; content: string; tools?: Obj[] };
 type Tab = "home" | "chat" | "cart" | "orders" | "profile";
 type Screen = "splash" | "welcome" | "auth" | "app";
 
@@ -180,7 +180,6 @@ export default function App() {
     pincode: "",
   });
   const [messages, setMessages] = useState<Msg[]>([]);
-   
   const [input, setInput] = useState("");
   const chatRef = useRef<HTMLDivElement>(null);
 
@@ -207,6 +206,7 @@ export default function App() {
     if (!token) return;
     loadRestaurants(token, "");
     loadCart(token);
+    loadProfile(token);
   }, [token]);
 
   useEffect(() => {
@@ -399,7 +399,8 @@ export default function App() {
       setError(msg(err));
     }
   }
-       async function removeFromCart(dishId?: string) {
+
+  async function removeFromCart(dishId?: string) {
     setError("");
     try {
       await api(dishId ? `/cart/items/${dishId}` : "/cart", { method: "DELETE", token });
@@ -410,7 +411,8 @@ export default function App() {
       setError(msg(err));
     }
   }
-      async function cancelMyOrder(orderId: string) {
+
+  async function cancelMyOrder(orderId: string) {
     setError("");
     try {
       await api(`/orders/${orderId}/cancel`, { method: "POST", token });
@@ -467,10 +469,10 @@ export default function App() {
     }
   }
 
-    async function send(text: string) {
+  async function send(text: string) {
     const clean = text.trim();
     if (!clean || busy) return;
-    const history = messages.slice(-20);
+    const history = messages.slice(-20).map(({ role, content }) => ({ role, content }));
     setMessages((m) => [...m, { role: "user", content: clean }]);
     setInput("");
     setBusy(true);
@@ -480,8 +482,11 @@ export default function App() {
         body: { message: clean, history, confirmOrder: false },
         token,
       });
-      setMessages((m) => [...m, { role: "assistant", content: data.reply ?? "" }]);
-
+      const tools = (data.toolCalls ?? []).map((t: Obj, i: number) => ({
+        ...t,
+        error: data.toolResults?.[i]?.output?.error,
+      }));
+      setMessages((m) => [...m, { role: "assistant", content: data.reply ?? "", tools }]);
       const cancelled = (data.toolResults ?? []).some(
         (t: Obj) => t.name === "cancel_order" && !t.output?.error
       );
@@ -489,14 +494,25 @@ export default function App() {
         setNotice("Your order has been cancelled.");
         loadOrders(token);
       }
-
       loadCart(token);
+      loadProfile(token);
     } catch (err) {
       setError(msg(err));
     } finally {
       setBusy(false);
     }
-  }  // ---------- Splash ----------
+  }
+
+  async function clearChatRules() {
+    try {
+      await api("/auth/restrictions", { method: "DELETE", token });
+      await loadProfile(token);
+    } catch (err) {
+      setError(msg(err));
+    }
+  }
+
+  // ---------- Splash ----------
   if (screen === "splash") {
     return (
       <div className="splash" onClick={() => setScreen("welcome")}>
@@ -762,9 +778,8 @@ export default function App() {
           return (
             <div className="dish" key={id}>
               <span className={isVeg ? "veg-mark veg" : "veg-mark nonveg"} />
-             
               <div className="dish-info">
-  <h4>{d.name}</h4>
+                <h4>{d.name}</h4>
            <p className="meta">
                   ₹{d.price}
                   {d.spiceLevel ? (
@@ -807,14 +822,14 @@ export default function App() {
                 </span>
                 <span>₹{(i.price ?? 0) * (i.quantity ?? 0)}</span>
                 <button type="button" className="link-btn" onClick={() => removeFromCart(i.dish)}>
-  Remove
-</button>
+                  Remove
+                </button>
               </div>
             ))}
           </div>
           <button type="button" className="link-btn" onClick={() => removeFromCart()}>
-  Clear cart
-</button>
+            Clear cart
+          </button>
           <div className="bill">
             <span>Item total</span>
             <strong>₹{cartTotal}</strong>
@@ -923,17 +938,17 @@ export default function App() {
 
       {orders.map((o) => {
         if (o.status === "cancelled") {
-  return (
-    <div className="order-card" key={o.id}>
-      <div className="order-top">
-        <h3>{o.restaurantName}</h3>
-        <strong>₹{o.total}</strong>
-      </div>
-      <p className="meta">{(o.items ?? []).map((i: Obj) => `${i.quantity} × ${i.name}`).join(", ")}</p>
-      <p className="error">Cancelled</p>
-    </div>
-  );
-}
+          return (
+            <div className="order-card" key={o.id}>
+              <div className="order-top">
+                <h3>{o.restaurantName}</h3>
+                <strong>₹{o.total}</strong>
+              </div>
+              <p className="meta">{(o.items ?? []).map((i: Obj) => `${i.quantity} × ${i.name}`).join(", ")}</p>
+              <p className="error">Cancelled</p>
+            </div>
+          );
+        }
         const step = stepIndex(o, now);
         const left = minutesLeft(o, now);
         return (
@@ -963,11 +978,12 @@ export default function App() {
                 ? `${STEPS[step]} · about ${left} min left`
                 : `${STEPS[step]} · arriving soon`}
             </p>
-             {step === 0 && (
-  <button type="button" className="btn ghost full" onClick={() => cancelMyOrder(o.id)}>
-    Cancel order
-  </button>
-)}
+
+            {step === 0 && (
+              <button type="button" className="btn ghost full" onClick={() => cancelMyOrder(o.id)}>
+                Cancel order
+              </button>
+            )}
           </div>
         );
       })}
@@ -1060,6 +1076,7 @@ export default function App() {
   const chatView = (
     <div className="chat-page">
       <button className="back" onClick={() => go("home")}>← Back to home</button>
+      <div className="chat-layout">
       <div className="chat-box">
         <div className="messages" ref={chatRef}>
           {messages.length === 0 && (
@@ -1078,7 +1095,19 @@ export default function App() {
           {messages.map((m, i) => (
             <div key={i} className={`row-msg ${m.role}`}>
               {m.role === "assistant" && <div className="avatar">🧞</div>}
-              <div className={`bubble ${m.role}`}>{m.content}</div>
+              <div className={`bubble ${m.role}`}>
+                {m.content}
+                {m.tools && m.tools.length > 0 && (
+                  <details className="tool-log">
+                    <summary>Tool calls ({m.tools.length})</summary>
+                    {m.tools.map((t, n) => (
+                      <div key={n}>
+                        <code>{t.name}({JSON.stringify(t.input ?? {})})</code> {t.error ? `❌ ${t.error}` : "✅"}
+                      </div>
+                    ))}
+                  </details>
+                )}
+              </div>
             </div>
           ))}
           {busy && (
@@ -1094,6 +1123,12 @@ export default function App() {
         </div>
 
         <div className="chat-actions">
+          {(profile?.sessionDiet || profile?.sessionAllergies?.length > 0) && (
+            <p className="meta">
+              From chat: {[profile?.sessionDiet, ...(profile?.sessionAllergies ?? []).map((a: string) => `no ${a}`)].filter(Boolean).join(", ")}{" "}
+              <button type="button" className="link-btn" onClick={clearChatRules}>Clear</button>
+            </p>
+          )}
           <button className="btn confirm full" disabled={busy || cartCount === 0} onClick={openReview}>
             🧾 Place order{cartCount > 0 ? ` · ₹${cartTotal}` : ""}
           </button>
@@ -1110,6 +1145,25 @@ export default function App() {
             Send
           </button>
         </form>
+      </div>
+
+      <aside className="live-cart">
+        <h3>🛒 Live cart</h3>
+        {cartItems.length === 0 && <p className="meta">Your cart is empty.</p>}
+        {cartItems.map((i) => (
+          <div className="cart-row" key={i.dish}>
+            <span>{i.quantity} × {i.name}</span>
+            <span>₹{(i.price ?? 0) * (i.quantity ?? 0)}</span>
+            <button type="button" className="link-btn" onClick={() => removeFromCart(i.dish)}>Remove</button>
+          </div>
+        ))}
+        {cartItems.length > 0 && (
+          <div className="bill">
+            <span>Item total</span>
+            <strong>₹{cartTotal}</strong>
+          </div>
+        )}
+      </aside>
       </div>
     </div>
   );
@@ -1128,10 +1182,10 @@ export default function App() {
       <main className="content">
         {error && <div className="error">{error}</div>}
         {notice && (
-  <div className="notice" role="status" onClick={() => setNotice("")}>
-    ✅ {notice} (tap to close)
-  </div>
-)}
+          <div className="notice" role="status" onClick={() => setNotice("")}>
+            ✅ {notice} (tap to close)
+          </div>
+        )}
         {tab === "home" && (open ? detailView : homeView)}
         {tab === "chat" && chatView}
         {tab === "cart" && cartView}

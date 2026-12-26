@@ -2,15 +2,28 @@ import * as restaurants from "../services/restaurantService.js";
 import * as cart from "../services/cartService.js";
 import * as orders from "../services/orderService.js";
 
+import { addRestrictions } from "../services/guardrailService.js";
+
 export const toolDefs = [
+  {
+    name: "add_restrictions",
+    description: "Call first whenever the user mentions an allergy, an ingredient to avoid, or a stricter diet.",
+    input_schema: {
+      type: "object",
+      properties: {
+        allergens: { type: "array", items: { type: "string" } },
+        diet: { type: "string", description: "veg, eggetarian or jain" },
+      },
+    },
+  },
   {
     name: "search_restaurants",
     description: "Search open restaurants and dishes that match the user's diet and allergies. Use this before recommending anything.",
     input_schema: {
       type: "object",
       properties: {
-        query: { type: "string", description: "Dish name such as dosa, or sweet / dessert to list sweets" },
-        cuisine: { type: "string", description: "Restaurant cuisine name only, such as North Indian. Never use it for diet." },
+       query: { type: "string", description: "Dish name such as dosa, or sweet / dessert to list sweets" },
+       cuisine: { type: "string", description: "Restaurant cuisine name only, such as North Indian. Never use it for diet." },
         minSpice: { type: "number", description: "Minimum spice level from 1 (mild) to 5 (very hot). Use this for spicy or hot requests." },
         city: { type: "string" },
         maxPrice: { type: "number", description: "Max price per dish in rupees" },
@@ -26,7 +39,7 @@ export const toolDefs = [
       type: "object",
       properties: {
         restaurantId: { type: "string" },
-        query: { type: "string", description: "Dish name such as dosa, or sweet / dessert to list sweets" },
+       query: { type: "string", description: "Dish name such as dosa, or sweet / dessert to list sweets" },
         maxPrice: { type: "number" },
         maxEta: { type: "number" },
       },
@@ -38,7 +51,10 @@ export const toolDefs = [
     description: "Add a dish to the user's cart. A cart can only hold dishes from one restaurant.",
     input_schema: {
       type: "object",
-      properties: { dishId: { type: "string" }, quantity: { type: "number" } },
+      properties: {
+        dishId: { type: "string" },
+        quantity: { type: "number" },
+      },
       required: ["dishId"],
     },
   },
@@ -85,6 +101,8 @@ export const placeOrderDef = {
 
 export async function runTool(user, name, input = {}) {
   switch (name) {
+    case "add_restrictions":
+      return addRestrictions(user, input);
     case "search_restaurants":
       return restaurants.searchRestaurants(user, { limit: 10, ...input });
     case "get_menu":

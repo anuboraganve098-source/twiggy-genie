@@ -8,4 +8,7 @@ r.post("/login", c.login);
 r.get("/profile", requireAuth, c.getProfile);
 r.put("/profile", requireAuth, c.updateProfile);
 
+r.post("/restrictions", requireAuth, c.restrict);
+r.delete("/restrictions", requireAuth, c.clearRestrictions);
+
 export default r;

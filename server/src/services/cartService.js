@@ -46,6 +46,7 @@ export async function viewCart(user) {
     needsReconfirm: cartNeedsReconfirm(total),
   };
 }
+
 export async function removeItem(user, dishId) {
   await Cart.updateOne({ user: user._id }, { $pull: { items: { dish: dishId } } });
   return viewCart(user);

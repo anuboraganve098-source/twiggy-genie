@@ -7,6 +7,8 @@ const userSchema = new mongoose.Schema(
     password: { type: String, required: true },
     diet: { type: String, enum: ["veg", "eggetarian", "nonveg", "jain"], default: "nonveg" },
     allergies: { type: [String], default: [] },
+    sessionAllergies: { type: [String], default: [] },
+    sessionDiet: { type: String, default: "" },
     address: { type: String, default: "" },
     houseNo: { type: String, default: "" },
     street: { type: String, default: "" },

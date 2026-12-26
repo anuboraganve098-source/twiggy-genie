@@ -125,7 +125,8 @@ server.tool(
     }
   }
 );
-  server.tool(
+
+server.tool(
   "remove_from_cart",
   "Remove one dish from the cart, only when the user asks.",
   { dishId: z.string() },
@@ -145,6 +146,40 @@ server.tool(
   async () => {
     try {
       return ok(await api("DELETE", "/cart"));
+    } catch (e) {
+      return fail(e);
+    }
+  }
+);
+
+server.tool("list_orders", "List the user's recent orders with ids and status.", {}, async () => {
+  try {
+    return ok(await api("GET", "/orders"));
+  } catch (e) {
+    return fail(e);
+  }
+});
+
+server.tool(
+  "cancel_order",
+  "Cancel an order. Only call this after the user confirms.",
+  { orderId: z.string() },
+  async ({ orderId }) => {
+    try {
+      return ok(await api("POST", `/orders/${encodeURIComponent(orderId)}/cancel`));
+    } catch (e) {
+      return fail(e);
+    }
+  }
+);
+
+server.tool(
+  "add_restrictions",
+  "Call first whenever the user mentions an allergy, an ingredient to avoid, or a stricter diet.",
+  { allergens: z.array(z.string()).optional(), diet: z.enum(["veg", "eggetarian", "jain"]).optional() },
+  async (args) => {
+    try {
+      return ok(await api("POST", "/auth/restrictions", args));
     } catch (e) {
       return fail(e);
     }

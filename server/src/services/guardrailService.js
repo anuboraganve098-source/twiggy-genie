@@ -32,12 +32,46 @@ export function normalizeDiet(d = "nonveg") {
   return DIET_ALIASES[k] || k;
 }
 
+// Profile rules plus anything said in chat. Chat can only make them stricter.
+const STRICTNESS = ["nonveg", "eggetarian", "veg", "jain"];
+export function effectiveRules(user) {
+  const profile = normalizeDiet(user.diet);
+  const session = user.sessionDiet ? normalizeDiet(user.sessionDiet) : profile;
+  return {
+    diet: STRICTNESS.indexOf(session) > STRICTNESS.indexOf(profile) ? session : profile,
+    allergies: normalizeAllergens([...(user.allergies || []), ...(user.sessionAllergies || [])]),
+  };
+}
+
+export async function addRestrictions(user, { diet, allergens = [] } = {}) {
+  user.sessionAllergies = normalizeAllergens([...(user.sessionAllergies || []), ...allergens]);
+  const d = diet && normalizeDiet(diet);
+  if (STRICTNESS.indexOf(d) > STRICTNESS.indexOf(normalizeDiet(user.sessionDiet || "nonveg"))) {
+    user.sessionDiet = d;
+  }
+  await user.save();
+  return effectiveRules(user);
+}
+
+// Catches common phrasings even if the model forgets to call the tool.
+const WORDS = "peanuts?|groundnuts?|tree ?nuts?|nuts?|dairy|milk|lactose|gluten|wheat|soya?|eggs?|shellfish|prawns?|shrimp|sesame|fish|mustard";
+export function restrictionsFromText(text = "") {
+  const t = String(text).toLowerCase();
+  const patterns = [
+    new RegExp(`\\b(?:no|without|avoid|allergic to|allergy to|don't add|do not add)\\s+(?:any\\s+)?(${WORDS})\\b`, "g"),
+    new RegExp(`\\b(${WORDS})(?:[- ]free| allergy)\\b`, "g"),
+  ];
+  const allergens = patterns.flatMap((p) => [...t.matchAll(p)].map((m) => m[1]));
+  const diet = t.match(/\b(?:i am|i'm|im)\s+(?:a\s+)?(vegetarian|veg|jain|eggetarian)\b/)?.[1];
+  return { allergens, diet };
+}
+
 // Mongo filter: only dishes this user may eat. Safe by construction.
 export function safeDishFilter(user) {
-  const rule = DIET_RULES[normalizeDiet(user.diet)] || DIET_RULES.nonveg;
+  const { diet, allergies: allergens } = effectiveRules(user);
+  const rule = DIET_RULES[diet] || DIET_RULES.nonveg;
   const f = { vegType: { $in: rule.vegTypes } };
   if (rule.jainOnly) f.jainFriendly = true;
-  const allergens = normalizeAllergens(user.allergies);
   if (allergens.length) f.allergens = { $nin: allergens };
   return f;
 }
@@ -48,11 +82,12 @@ export function checkDish(user, dish, restaurant) {
   if (restaurant && restaurant.isOpen === false)
     v.push({ code: "RESTAURANT_CLOSED", message: `${restaurant.name} is closed and cannot take orders` });
 
-  const rule = DIET_RULES[normalizeDiet(user.diet)] || DIET_RULES.nonveg;
+  const { diet, allergies } = effectiveRules(user);
+  const rule = DIET_RULES[diet] || DIET_RULES.nonveg;
   if (!rule.vegTypes.includes(dish.vegType) || (rule.jainOnly && !dish.jainFriendly))
-    v.push({ code: "DIET_VIOLATION", message: `${dish.name} does not match the ${normalizeDiet(user.diet)} diet` });
+    v.push({ code: "DIET_VIOLATION", message: `${dish.name} does not match the ${diet} diet` });
 
-  const hits = normalizeAllergens(user.allergies).filter(a => dish.allergens.includes(a));
+  const hits = allergies.filter(a => dish.allergens.includes(a));
   if (hits.length)
     v.push({ code: "ALLERGEN_VIOLATION", message: `${dish.name} contains ${hits.join(", ")}` });
   return v;
