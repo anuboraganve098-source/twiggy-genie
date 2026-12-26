@@ -100,7 +100,8 @@ export const placeOrderDef = {
   description: "Place the order. Only call this after the user has explicitly confirmed the summary from preview_order.",
   input_schema: {
     type: "object",
-    properties: { reconfirmOverCap: { type: "boolean" } },
+    properties: { confirmationId: { type: "string", description: "Id returned by preview_order" }, reconfirmOverCap: { type: "boolean" } },
+    required: ["confirmationId"],
   },
 };
 
@@ -133,7 +134,7 @@ export async function runTool(user, name, input = {}) {
     case "preview_order":
       return orders.preview(user);
     case "place_order":
-      return orders.confirm(user, { confirmed: true, reconfirmOverCap: input.reconfirmOverCap });
+      return orders.confirm(user, { confirmationId: input.confirmationId, reconfirmOverCap: input.reconfirmOverCap });
     default:
       throw new Error(`Unknown tool: ${name}`);
   }

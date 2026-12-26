@@ -3,6 +3,7 @@ import * as svc from "../services/orderService.js";
 
 const confirmSchema = z.object({
   confirmed: z.boolean().optional(),
+  confirmationId: z.string().optional(),
   reconfirmOverCap: z.boolean().optional(),
 });
 

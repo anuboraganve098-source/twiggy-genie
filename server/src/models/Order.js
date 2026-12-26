@@ -15,7 +15,7 @@ const orderSchema = new mongoose.Schema(
     ],
     total: Number,
     etaMinutes: Number,
-    status: { type: String, default: "placed" },
+    status: { type: String, default: "PLACED" },
   },
   { timestamps: true }
 );

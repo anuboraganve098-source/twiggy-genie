@@ -1,6 +1,7 @@
 import Cart from "../models/Cart.js";
 import Dish from "../models/Dish.js";
 import Order from "../models/Order.js";
+import User from "../models/User.js";
 import Restaurant from "../models/Restaurant.js";
 import { checkDish, cartNeedsReconfirm, ORDER_CAP } from "./guardrailService.js";
 import { travelMinutes, userLocation } from "./restaurantService.js";
@@ -50,9 +51,11 @@ async function buildSummary(user) {
 
 export async function preview(user) {
   const s = await buildSummary(user);
-  user.lastPreview = { key: previewKey(user, s.cart), at: new Date() };
+  const confirmationId = crypto.randomUUID();
+  user.lastPreview = { id: confirmationId, key: previewKey(user, s.cart), at: new Date() };
   await user.save();
   return {
+    confirmationId,
     restaurant: s.restaurant.name,
     items: s.cart.items,
     total: s.total,
@@ -65,8 +68,8 @@ export async function preview(user) {
   };
 }
 
-export async function confirm(user, { confirmed, reconfirmOverCap }) {
-  if (confirmed !== true) throw bad("Set confirmed to true to place the order");
+export async function confirm(user, { confirmationId, reconfirmOverCap }) {
+  if (!confirmationId) throw bad("confirmationId from preview_order is required");
 
   const s = await buildSummary(user);
   if (s.problems.length) throw bad("Order blocked by safety checks", { problems: s.problems });
@@ -79,9 +82,12 @@ export async function confirm(user, { confirmed, reconfirmOverCap }) {
 
   const seen = user.lastPreview;
   const fresh = seen?.at && Date.now() - seen.at.getTime() < PREVIEW_MINUTES * 60000;
-  if (!fresh || seen.key !== previewKey(user, s.cart)) {
-    throw bad("Preview the order first, then confirm it");
+  if (!fresh || seen.id !== confirmationId || seen.key !== previewKey(user, s.cart)) {
+    throw bad("Invalid or expired confirmation id. Preview the order again");
   }
+  // Each confirmation id works once, even if two requests arrive together.
+  const claim = await User.updateOne({ _id: user._id, "lastPreview.id": confirmationId }, { $unset: { lastPreview: 1 } });
+  if (!claim.modifiedCount) throw bad("This confirmation id was already used");
 
   const order = await Order.create({
     user: user._id,
@@ -90,64 +96,75 @@ export async function confirm(user, { confirmed, reconfirmOverCap }) {
     items: s.cart.items.map((i) => ({ dish: i.dish, name: i.name, price: i.price, quantity: i.quantity })),
     total: s.total,
     etaMinutes: s.etaMinutes,
-    status: "placed",
+    status: "PLACED",
   });
   await Cart.deleteOne({ user: user._id });
   return order;
 }
 
+// Order simulator: moves active orders along as their ETA passes.
+const ACTIVE = ["PLACED", "ACCEPTED", "PREPARING", "OUT_FOR_DELIVERY", "placed"];
+function statusAt(o) {
+  const ratio = (Date.now() - new Date(o.createdAt).getTime()) / 60000 / Math.max(o.etaMinutes, 1);
+  if (ratio >= 1) return "DELIVERED";
+  if (ratio >= 0.6) return "OUT_FOR_DELIVERY";
+  if (ratio >= 0.25) return "PREPARING";
+  if (ratio >= 0.1) return "ACCEPTED";
+  return "PLACED";
+}
+
+async function advance(o) {
+  if (!ACTIVE.includes(o.status)) return o.status.toUpperCase();
+  const next = statusAt(o);
+  if (next !== o.status) await Order.updateOne({ _id: o._id, status: o.status }, { status: next });
+  o.status = next;
+  return next;
+}
+
+export function startSimulator(everyMs = 10000) {
+  setInterval(async () => {
+    try {
+      for (const o of await Order.find({ status: { $in: ACTIVE } }).lean()) await advance(o);
+    } catch (e) {
+      console.error("Simulator:", e.message);
+    }
+  }, everyMs);
+}
+
 export async function listMine(user) {
   const orders = await Order.find({ user: user._id }).sort({ createdAt: -1 }).limit(50).lean();
   const restaurants = await Restaurant.find({ _id: { $in: orders.map((o) => o.restaurant) } }, { name: 1, lat: 1, lng: 1 }).lean();
-  const spots = new Map(restaurants.map((r) => [String(r._id), [r.lat, r.lng]]));
-  const names = new Map(restaurants.map((r) => [String(r._id), r.name]));
-  return orders.map((o) => ({
+  const byId = new Map(restaurants.map((r) => [String(r._id), r]));
+  return Promise.all(orders.map(async (o) => ({
     id: String(o._id),
-    from: spots.get(o.restaurant) ?? null,
+    from: byId.has(o.restaurant) ? [byId.get(o.restaurant).lat, byId.get(o.restaurant).lng] : null,
     to: userLocation(user),
-    restaurantName: names.get(o.restaurant) ?? o.restaurant,
+    restaurantName: byId.get(o.restaurant)?.name ?? o.restaurant,
     items: o.items,
     total: o.total,
     etaMinutes: o.etaMinutes,
-    status: liveStatus(o),
+    status: await advance(o),
     createdAt: o.createdAt,
-  }));
+  })));
 }
 
 export async function cancelOrder(user, orderId) {
   const order = await Order.findOne({ _id: orderId, user: user._id });
   if (!order) throw Object.assign(new Error("Order not found"), { status: 404 });
-  if (order.status === "cancelled") throw bad("This order is already cancelled");
+  const status = await advance(order.toObject());
+  if (status === "CANCELLED") throw bad("This order is already cancelled");
+  if (!["PLACED", "ACCEPTED"].includes(status)) throw bad("It is too late to cancel this order");
 
-  // Same window as the "Placed" step in the app: the first quarter of the ETA.
-  const minutes = (Date.now() - order.createdAt.getTime()) / 60000;
-  if (order.status !== "placed" || minutes >= order.etaMinutes * 0.25) {
-    throw bad("It is too late to cancel this order");
-  }
-
-  order.status = "cancelled";
-  await order.save();
-  return { id: String(order._id), status: order.status, total: order.total };
-}
-
-// No restaurant system updates orders, so progress is estimated from elapsed time.
-function liveStatus(o) {
-  if (o.status !== "placed") return o.status;
-  const ratio = (Date.now() - new Date(o.createdAt).getTime()) / 60000 / Math.max(o.etaMinutes, 1);
-  if (ratio >= 1) return "delivered";
-  if (ratio >= 0.6) return "out_for_delivery";
-  if (ratio >= 0.25) return "preparing";
-  return "placed";
+  await Order.updateOne({ _id: order._id }, { status: "CANCELLED" });
+  return { id: String(order._id), status: "CANCELLED", total: order.total };
 }
 
 export async function trackOrder(user, orderId) {
   const filter = orderId ? { _id: orderId, user: user._id } : { user: user._id };
   const order = await Order.findOne(filter).sort({ createdAt: -1 }).lean();
   if (!order) throw Object.assign(new Error("Order not found"), { status: 404 });
-  const status = liveStatus(order);
+  const status = await advance(order);
   const elapsed = (Date.now() - order.createdAt.getTime()) / 60000;
-  const minutesLeft = ["delivered", "cancelled"].includes(status)
-    ? 0
-    : Math.max(0, Math.round(order.etaMinutes - elapsed));
-  return { id: String(order._id), status, minutesLeft, total: order.total, items: order.items, estimated: true };
+  const minutesLeft = ["DELIVERED", "CANCELLED"].includes(status) ? 0 : Math.max(0, Math.round(order.etaMinutes - elapsed));
+  return { id: String(order._id), status, minutesLeft, total: order.total, items: order.items, simulated: true };
 }

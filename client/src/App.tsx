@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent, FormEvent, ReactNode } from "react";
 import "./App.css";
 
-const API = "http://localhost:5000/api";
+const API = import.meta.env.VITE_API_URL || "http://localhost:5000/api";
 // Replace with your own UPI ID (for example, yourname@okaxis). The payment app sends money to this ID.
 const UPI_ID = "yourname@upi";
 const UPI_NAME = "Twiggy Genie";
@@ -15,7 +15,8 @@ const DIET_LABEL: Record<string, string> = {
   nonveg: "Non-vegetarian",
   jain: "Jain",
 };
-const STEPS = ["Placed", "Preparing", "On the way", "Delivered"];
+const STEPS = ["Placed", "Accepted", "Preparing", "On the way", "Delivered"];
+const STATUSES = ["PLACED", "ACCEPTED", "PREPARING", "OUT_FOR_DELIVERY", "DELIVERED"];
 
 type AppKey = "gpay" | "phonepe";
 const PAY_APPS: Record<AppKey, { name: string; pkg: string; badge: string }> = {
@@ -107,15 +108,8 @@ function upiLink(app: AppKey, amount: number) {
 
 // Which tracker step to show. Uses the saved status when the restaurant side sets one;
 // otherwise estimates progress from the time since the order was placed and its delivery time.
-function stepIndex(o: Obj, now: number): number {
-  const known: Record<string, number> = { preparing: 1, out_for_delivery: 2, delivered: 3 };
-  if (known[o.status] !== undefined) return known[o.status];
-  const elapsedMin = (now - new Date(o.createdAt).getTime()) / 60000;
-  const ratio = elapsedMin / Math.max(o.etaMinutes ?? 30, 1);
-  if (ratio >= 1) return 3;
-  if (ratio >= 0.6) return 2;
-  if (ratio >= 0.25) return 1;
-  return 0;
+function stepIndex(o: Obj, _now: number): number {
+  return Math.max(0, STATUSES.indexOf(o.status));
 }
 
 function minutesLeft(o: Obj, now: number): number {
@@ -485,7 +479,7 @@ export default function App() {
     try {
       const eta = pick("etaMinutes");
       await api("/orders/confirm", {
-        body: { confirmed: true, reconfirmOverCap: needsReconfirm },
+        body: { confirmationId: preview?.confirmationId, reconfirmOverCap: needsReconfirm },
         token,
       });
       setOrderDone({ total: payTotal, eta });
@@ -971,7 +965,7 @@ export default function App() {
       {orders.length === 0 && <p className="empty-note">No orders yet. Place one from your cart.</p>}
 
       {orders.map((o) => {
-        if (o.status === "cancelled") {
+        if (o.status === "CANCELLED") {
           return (
             <div className="order-card" key={o.id}>
               <div className="order-top">
@@ -996,7 +990,7 @@ export default function App() {
             </div>
             <p className="meta">{(o.items ?? []).map((i: Obj) => `${i.quantity} × ${i.name}`).join(", ")}</p>
 
-            {step < 3 && o.from && o.to && (
+            {step < 4 && o.from && o.to && (
               <TrackMap from={o.from} to={o.to} createdAt={o.createdAt} etaMinutes={o.etaMinutes} />
             )}
 
@@ -1017,7 +1011,7 @@ export default function App() {
                 : `${STEPS[step]} · arriving soon`}
             </p>
 
-            {step === 0 && (
+            {step <= 1 && (
               <button type="button" className="btn ghost full" onClick={() => cancelMyOrder(o.id)}>
                 Cancel order
               </button>
@@ -1135,10 +1129,10 @@ export default function App() {
               {m.role === "assistant" && <div className="avatar">🧞</div>}
               <div className={`bubble ${m.role}`}>
                 {m.content}
-                {m.track && m.track.status !== "cancelled" && (
+                {m.track && m.track.status !== "CANCELLED" && (
                   <div className="chat-track">
                     {STEPS.map((label, n) => {
-                      const current = ["placed", "preparing", "out_for_delivery", "delivered"].indexOf(m.track!.status);
+                      const current = STATUSES.indexOf(m.track!.status);
                       return (
                         <div key={label} className={n <= current ? "done" : ""}>
                           {n <= current ? "●" : "○"} {label}

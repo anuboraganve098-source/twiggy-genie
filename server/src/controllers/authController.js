@@ -96,3 +96,27 @@ export async function clearRestrictions(req, res) {
   await req.user.save();
   res.json({ message: "Cleared" });
 }
+
+// Creates a fresh user for automated tests. The token works for the API and /mcp.
+export async function evalToken(req, res) {
+  const p = z
+    .object({
+      diet: z.enum(["veg", "jain", "eggetarian", "nonveg"]).default("nonveg"),
+      allergens: z.array(z.string()).default([]),
+      city: z.string().default("Bengaluru"),
+      budget: z.number().default(500),
+    })
+    .parse(req.body ?? {});
+  const id = crypto.randomUUID();
+  const user = await User.create({
+    name: "Eval user",
+    email: `eval-${id}@example.com`,
+    password: await bcrypt.hash(id, 10),
+    diet: p.diet,
+    allergies: normalizeAllergens(p.allergens),
+    city: p.city,
+    budget: p.budget,
+    address: `Test address, ${p.city}`,
+  });
+  res.json({ token: jwt.sign({ id: user._id }, process.env.JWT_SECRET, { expiresIn: "7d" }) });
+}

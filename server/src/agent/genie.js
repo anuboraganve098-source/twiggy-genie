@@ -66,6 +66,11 @@ export async function chat(user, { message, history = [], confirmOrder = false }
   const said = restrictionsFromText(message);
   if (said.allergens.length || said.diet) await addRestrictions(user, said);
 
+  // The order tool exists only when this message is a "yes" to an earlier preview.
+  const YES = /^\s*(yes|yes please|yes,? place (it|the order)|confirm|confirm order|place (it|the order)|haan)\s*[.!]*\s*$/i;
+  const pending = user.lastPreview?.id;
+  if (pending && YES.test(message)) confirmOrder = true;
+
   const defs = confirmOrder ? [...toolDefs, placeOrderDef] : toolDefs;
   const tools = [{ functionDeclarations: defs.map(toGemini) }];
 
@@ -108,7 +113,8 @@ export async function chat(user, { message, history = [], confirmOrder = false }
     for (const call of calls) {
       toolCalls.push({ name: call.name, input: call.args });
       try {
-        const output = await runTool(user, call.name, call.args ?? {});
+        const output = await runTool(user, call.name,
+          call.name === "place_order" ? { ...call.args, confirmationId: pending } : call.args ?? {});
         toolResults.push({ name: call.name, output });
         parts.push({ functionResponse: { name: call.name, response: { result: output } } });
       } catch (e) {
