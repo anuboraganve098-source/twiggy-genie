@@ -4,6 +4,9 @@ import { z } from "zod";
 import User from "../models/User.js";
 import { normalizeAllergens } from "../services/guardrailService.js";
 
+// Six digits, or an empty string when the user has not entered one yet.
+const pincodeField = z.string().regex(/^\d{6}$/, "Pincode must be 6 digits").or(z.literal(""));
+
 const signupSchema = z.object({
   name: z.string().min(1),
   email: z.string().email(),
@@ -13,6 +16,10 @@ const signupSchema = z.object({
   city: z.string().optional(),
   budget: z.coerce.number().optional(),
   address: z.string().optional(),
+  houseNo: z.string().optional(),
+  street: z.string().optional(),
+  state: z.string().optional(),
+  pincode: pincodeField.optional(),
   lat: z.number().optional(),
   lng: z.number().optional(),
 });
@@ -44,17 +51,32 @@ export async function login(req, res) {
 }
 
 export async function updateProfile(req, res) {
-  const { diet, allergies, address, budget, city, lat, lng } = req.body;
+  const {
+    name, diet, allergies, address, budget, city, lat, lng,
+    houseNo, street, state, pincode,
+  } = req.body;
+
+  if (pincode !== undefined && !/^(\d{6})?$/.test(pincode)) {
+    return res.status(400).json({ message: "Pincode must be 6 digits" });
+  }
+
+  if (name !== undefined) req.user.name = name;
   if (diet !== undefined) req.user.diet = diet;
   if (allergies !== undefined) req.user.allergies = normalizeAllergens(allergies);
   if (address !== undefined) req.user.address = address;
+  if (houseNo !== undefined) req.user.houseNo = houseNo;
+  if (street !== undefined) req.user.street = street;
+  if (state !== undefined) req.user.state = state;
+  if (pincode !== undefined) req.user.pincode = pincode;
   if (budget !== undefined) req.user.budget = budget;
   if (city !== undefined) req.user.city = city;
   if (lat !== undefined) req.user.lat = lat;
   if (lng !== undefined) req.user.lng = lng;
+
   await req.user.save();
   res.json({ message: "Profile updated" });
 }
+
 export async function getProfile(req, res) {
   const user = req.user.toObject ? req.user.toObject() : req.user;
   const { password, ...profile } = user;

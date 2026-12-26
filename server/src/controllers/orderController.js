@@ -13,3 +13,6 @@ export async function preview(req, res) {
 export async function confirm(req, res) {
   res.status(201).json(await svc.confirm(req.user, confirmSchema.parse(req.body)));
 }
+export async function list(req, res) {
+  res.json({ orders: await svc.listMine(req.user) });
+}

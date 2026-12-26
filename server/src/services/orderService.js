@@ -82,3 +82,17 @@ export async function confirm(user, { confirmed, reconfirmOverCap }) {
   await Cart.deleteOne({ user: user._id });
   return order;
 }
+export async function listMine(user) {
+  const orders = await Order.find({ user: user._id }).sort({ createdAt: -1 }).limit(50).lean();
+  const restaurants = await Restaurant.find({ _id: { $in: orders.map((o) => o.restaurant) } }, { name: 1 }).lean();
+  const names = new Map(restaurants.map((r) => [String(r._id), r.name]));
+  return orders.map((o) => ({
+    id: String(o._id),
+    restaurantName: names.get(o.restaurant) ?? o.restaurant,
+    items: o.items,
+    total: o.total,
+    etaMinutes: o.etaMinutes,
+    status: o.status,
+    createdAt: o.createdAt,
+  }));
+}
