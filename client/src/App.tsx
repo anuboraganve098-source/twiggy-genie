@@ -164,6 +164,7 @@ export default function App() {
   const [paymentApp, setPaymentApp] = useState<AppKey>("gpay");
   const [orderDone, setOrderDone] = useState<Obj | null>(null);
   const [orders, setOrders] = useState<Obj[]>([]);
+  const [showHint, setShowHint] = useState(true);
   const [notice, setNotice] = useState("");
   const [profile, setProfile] = useState<Obj | null>(null);
   const [editingProfile, setEditingProfile] = useState(false);
@@ -1192,14 +1193,24 @@ export default function App() {
         {tab === "orders" && ordersView}
         {tab === "profile" && profileView}
       </main>
-
-      {tab === "home" && !open && (
-        <button className="genie-coin" onClick={() => go("chat")} aria-label="Open Genie">
-          <span>🧞</span>
+     {tab === "home" && !open && (
+  <>
+    {showHint && (
+      <div className="genie-hint">
+        <button type="button" className="genie-hint-text" onClick={() => { setShowHint(false); go("chat"); }}>
+          👋 Hi, I'm Genie! Tell me what you're craving.
         </button>
-      )}
-
-      {cartCount > 0 && tab !== "cart" && tab !== "chat" && (
+        <button type="button" className="genie-hint-close" onClick={() => setShowHint(false)} aria-label="Close">
+          ×
+        </button>
+      </div>
+    )}
+    <button className="genie-coin" onClick={() => { setShowHint(false); go("chat"); }} aria-label="Open Genie">
+      <span>🧞</span>
+    </button>
+  </>
+)}
+           {cartCount > 0 && tab !== "cart" && tab !== "chat" && (
         <button className="cart-bar" onClick={() => go("cart")}>
           <span>
             {cartCount} item{cartCount > 1 ? "s" : ""} · ₹{cartTotal}

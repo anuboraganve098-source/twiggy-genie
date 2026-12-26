@@ -7,6 +7,11 @@ import { travelMinutes } from "./restaurantService.js";
 
 const bad = (message, extra = {}) => Object.assign(new Error(message), { status: 400, ...extra });
 
+const PREVIEW_MINUTES = 10;
+// Changes whenever the items, quantities, prices or address change.
+const previewKey = (user, cart) =>
+  JSON.stringify([user.address, cart.items.map((i) => [i.dish, i.quantity, i.price])]);
+
 // Rebuilds the order from the live cart and re-runs every safety check.
 async function buildSummary(user) {
   if (!user.address) throw bad("Add a delivery address to your profile before ordering");
@@ -45,6 +50,8 @@ async function buildSummary(user) {
 
 export async function preview(user) {
   const s = await buildSummary(user);
+  user.lastPreview = { key: previewKey(user, s.cart), at: new Date() };
+  await user.save();
   return {
     restaurant: s.restaurant.name,
     items: s.cart.items,
@@ -70,6 +77,12 @@ export async function confirm(user, { confirmed, reconfirmOverCap }) {
     );
   }
 
+  const seen = user.lastPreview;
+  const fresh = seen?.at && Date.now() - seen.at.getTime() < PREVIEW_MINUTES * 60000;
+  if (!fresh || seen.key !== previewKey(user, s.cart)) {
+    throw bad("Preview the order first, then confirm it");
+  }
+
   const order = await Order.create({
     user: user._id,
     restaurant: s.cart.restaurant,
@@ -82,6 +95,7 @@ export async function confirm(user, { confirmed, reconfirmOverCap }) {
   await Cart.deleteOne({ user: user._id });
   return order;
 }
+
 export async function listMine(user) {
   const orders = await Order.find({ user: user._id }).sort({ createdAt: -1 }).limit(50).lean();
   const restaurants = await Restaurant.find({ _id: { $in: orders.map((o) => o.restaurant) } }, { name: 1 }).lean();

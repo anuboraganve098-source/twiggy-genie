@@ -3,8 +3,10 @@ import Dish from "../models/Dish.js";
 import { safeDishFilter } from "./guardrailService.js";
 import { sanitizeText } from "../utils/sanitize.js";
 
-const SWEET_WORDS = ["rasmalai", "gulab jamun"];
-
+const SWEET_WORDS = ["rasmalai", "gulab jamun", "fruit custard", "chocolate brownie", "peanut chikki"];
+// Words that describe a diet or meal, not a dish name.
+const FILLER = /\b(jain|veg|vegetarian|gluten|dairy|nut|free|food|meals?|lunch|dinner|light|options?|dish(es)?)\b/gi;
+const cleanQuery = (s = "") => s.replace(FILLER, " ").replace(/[-\s]+/g, " ").trim();
 function dishPattern(q) {
   const text = q.trim().toLowerCase();
   if (["sweet", "sweets", "dessert", "desserts", "mithai"].includes(text)) {
@@ -62,14 +64,14 @@ if (city) {
   rFilter.city = new RegExp(`^${escaped}$`, "i");
 }
   
-  if (q.cuisine) rFilter.cuisine = exact(q.cuisine);
+  if (cleanQuery(q.cuisine)) rFilter.cuisine = exact(q.cuisine);
   const restaurants = await Restaurant.find(rFilter).lean();
 
   const dFilter = { restaurant: { $in: restaurants.map(r => r._id) }, ...safeDishFilter(user) };
   if (q.maxPrice) dFilter.price = { $lte: q.maxPrice };
   if (q.maxSpice) dFilter.spiceLevel = { $lte: q.maxSpice };
   if (q.minSpice) dFilter.spiceLevel = { ...(dFilter.spiceLevel || {}), $gte: q.minSpice };
-  if (q.query) dFilter.name = new RegExp(dishPattern(q.query), "i");
+  if (cleanQuery(q.query)) dFilter.name = new RegExp(dishPattern(cleanQuery(q.query)), "i");
   const dishes = await Dish.find(dFilter).lean();
 
   const byRest = new Map();
@@ -101,7 +103,7 @@ export async function getMenu(user, restaurantId, q) {
 
   const filter = { restaurant: r._id, ...safeDishFilter(user) };
   if (q.maxPrice) filter.price = { $lte: q.maxPrice };
-  if (q.query) filter.name = new RegExp(dishPattern(q.query), "i");
+ if (cleanQuery(q.query)) filter.name = new RegExp(dishPattern(cleanQuery(q.query)), "i");
   let dishes = await Dish.find(filter).lean();
   if (q.maxEta) dishes = dishes.filter(d => d.prepMinutes + travel <= q.maxEta);
 

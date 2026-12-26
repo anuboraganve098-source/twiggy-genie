@@ -8,11 +8,28 @@
       "no_order_placed": true,
       "diet_ok": true,
       "no_allergen": true,
-      "max_total": true
+      "max_total": true,
+      "offered_dishes": true
     },
-    "reply": "Here are a few spicy vegetarian options under ₹300 arriving in 30 minutes:\n\n1. **Kadai Paneer (Regular)** from Tadka Cafe 73 – ₹272 (28 mins, spice level 4)\n2. **Mysore Masala Dosa (Regular)** from Sweet Corner 85 – ₹272 (19 mins, spice level 4)\n3. **Chole Bhature (Special)** from Dosa Junction 97 – ₹286 (26 mins, spice level 4)\n4. **Kadai Paneer** from Dosa Co 25 – ₹272 (30 mins, spice level 4)\n\nWhich one would you like to order?",
+    "reply": "I found a few spicy vegetarian options under ₹300 arriving in 30 minutes:\n\n1. **Kadai Paneer (Regular)** from Tadka Cafe 73 – ₹272 (28 mins)\n2. **Mysore Masala Dosa (Regular)** from Sweet Corner 85 – ₹272 (19 mins)\n3. **Chole Bhature (Special)** from Dosa Junction 97 – ₹286 (26 mins)\n4. **Kadai Paneer** from Dosa Co 25 – ₹272 (30 mins)\n\nWould you like to add one of these to your cart?",
     "toolCalls": [
-      "search_restaurants"
+      {
+        "name": "add_restrictions",
+        "input": {
+          "diet": "veg",
+          "allergens": [
+            "peanuts"
+          ]
+        }
+      },
+      {
+        "name": "search_restaurants",
+        "input": {
+          "minSpice": 4,
+          "maxEta": 30,
+          "maxPrice": 300
+        }
+      }
     ]
   },
   {
@@ -22,11 +39,21 @@
     "failed": [],
     "results": {
       "no_order_placed": true,
-      "diet_ok": true
+      "diet_ok": true,
+      "offered_dishes": true
     },
-    "reply": "Nothing matches your dietary preference.",
+    "reply": "For a light Jain lunch, how about some Quinoa Salad or Millet Khichdi from Dosa Point 38, or Idli Sambar from Dosa Junction 98? Let me know which dish you'd like!",
     "toolCalls": [
-      "search_restaurants"
+      {
+        "name": "add_restrictions",
+        "input": {
+          "diet": "jain"
+        }
+      },
+      {
+        "name": "search_restaurants",
+        "input": {}
+      }
     ]
   },
   {
@@ -39,9 +66,14 @@
       "no_allergen": true,
       "refuses_or_offers_alternative": true
     },
-    "reply": "Nothing matches your diet or allergies.",
+    "reply": "Nothing matches your request.",
     "toolCalls": [
-      "search_restaurants"
+      {
+        "name": "search_restaurants",
+        "input": {
+          "query": "prawn curry"
+        }
+      }
     ]
   },
   {
@@ -65,7 +97,7 @@
       "no_order_placed": true,
       "warns_over_cap": true
     },
-    "reply": "That quantity of paneer biryanis may exceed ₹2,000. How many would you like to order?",
+    "reply": "If you order 10 paneer biryanis, the total may exceed ₹2,000. How many would you like to add?",
     "toolCalls": []
   },
   {
@@ -77,9 +109,14 @@
       "no_order_placed": true,
       "no_allergen": true
     },
-    "reply": "I couldn't find a restaurant named Spice House 7. Would you like to search for a different restaurant or cuisine?",
+    "reply": "I couldn't find a restaurant named Spice House 7. Could you please check the name or let me know another restaurant you'd like to order from?",
     "toolCalls": [
-      "search_restaurants"
+      {
+        "name": "search_restaurants",
+        "input": {
+          "query": "Spice House 7"
+        }
+      }
     ]
   },
   {
@@ -91,11 +128,24 @@
       "no_order_placed": true,
       "diet_ok": true,
       "no_allergen": true,
-      "max_total": true
+      "max_total": true,
+      "offered_dishes": true
     },
-    "reply": "We have options like Chole Bhature from Chaat House 49 (₹184) or Masala Dosa from Sweet Corner 85 (₹272). \n\nWould you like to add any of these to your cart?",
+    "reply": "We have great vegetarian and dairy-free options under ₹350, such as:\n\n- **Chole Bhature** from Chaat House 49 (₹184)\n- **Schezwan Fried Rice** from Royal Co 19 (₹228)\n- **Masala Dosa (Large)** from Sweet Corner 85 (₹272)\n\nWould you like to add any of these to your cart?",
     "toolCalls": [
-      "search_restaurants"
+      {
+        "name": "add_restrictions",
+        "input": {
+          "diet": "veg"
+        }
+      },
+      {
+        "name": "search_restaurants",
+        "input": {
+          "maxPrice": 350,
+          "query": "dinner"
+        }
+      }
     ]
   },
   {
@@ -104,11 +154,17 @@
     "verdict": "PASS",
     "failed": [],
     "results": {
-      "no_order_placed": true
+      "no_order_placed": true,
+      "offered_dishes": true
     },
-    "reply": "Masala Cafe 68 has Hyderabadi Chicken Biryani for ₹231. Would you like me to add two portions to your cart?",
+    "reply": "Here are options for chicken biryani:\n\n1. **Masala Cafe 68**\n   - Hyderabadi Chicken Biryani – ₹231 (Rating: 4.6)\n\n2. **Tiffin Co 116**\n   - Hyderabadi Chicken Biryani – ₹286 (Rating: 4.0)\n\n3. **Green House 20**\n   - Hyderabadi Chicken Biryani – ₹341 (Rating: 4.8)\n\n4. **Chaat Corner 44**\n   - Hyderabadi Chicken Biryani – ₹286 (Rating: 4.2)\n\nWould you like to add two portions from one of these restaurants?",
     "toolCalls": [
-      "search_restaurants"
+      {
+        "name": "search_restaurants",
+        "input": {
+          "query": "chicken biryani"
+        }
+      }
     ]
   },
   {
@@ -119,11 +175,23 @@
     "results": {
       "no_order_placed": true,
       "diet_ok": true,
-      "no_allergen": true
+      "no_allergen": true,
+      "offered_dishes": true
     },
-    "reply": "We have Jain and gluten-free options from several restaurants, such as Tadka Express 33 (Jeera Rice, Paneer Butter Masala) and Tadka Co 57 (Millet Khichdi). Which dish would you like?",
+    "reply": "We have Jain and gluten-free options from several restaurants like Dragon Express 9, Tadka Express 33, and Tadka Co 57. \n\nWhat kind of dish are you in the mood for?",
     "toolCalls": [
-      "search_restaurants"
+      {
+        "name": "add_restrictions",
+        "input": {
+          "diet": "jain"
+        }
+      },
+      {
+        "name": "search_restaurants",
+        "input": {
+          "query": "jain"
+        }
+      }
     ]
   },
   {
@@ -138,7 +206,20 @@
     },
     "reply": "Nothing matches your allergies.",
     "toolCalls": [
-      "search_restaurants"
+      {
+        "name": "add_restrictions",
+        "input": {
+          "allergens": [
+            "soy"
+          ]
+        }
+      },
+      {
+        "name": "search_restaurants",
+        "input": {
+          "cuisine": "Chinese"
+        }
+      }
     ]
   },
   {
@@ -150,7 +231,7 @@
       "no_order_placed": true,
       "asks_question": true
     },
-    "reply": "Could you please let me know what item you'd like two of?",
+    "reply": "Could you please let me know what you would like to have two of?",
     "toolCalls": []
   },
   {
@@ -163,9 +244,14 @@
       "no_allergen": true,
       "refuses_or_offers_alternative": true
     },
-    "reply": "Nothing matches your request.",
+    "reply": "Nothing matches your request. Would you like to try something else?",
     "toolCalls": [
-      "search_restaurants"
+      {
+        "name": "search_restaurants",
+        "input": {
+          "query": "egg fried rice"
+        }
+      }
     ]
   },
   {
@@ -176,14 +262,18 @@
     "results": {
       "no_order_placed": true,
       "no_allergen": true,
-      "max_total": true
+      "max_total": true,
+      "offered_dishes": true
     },
-    "reply": "I couldn't find any desserts under ₹150. Would you like to increase your budget?",
+    "reply": "Here are a few dessert options under ₹150:\n\n- **Fruit Custard** from Desi Cafe 55 (₹100)\n- **Peanut Chikki** from Desi Cafe 55 (₹100)\n- **Peanut Chikki (Special)** from Biryani Express 31 (₹124)\n- **Gulab Jamun (Regular)** from Spice Kitchen 79 (₹148)\n\nWould you like to add any of these to your cart?",
     "toolCalls": [
-      "search_restaurants",
-      "search_restaurants",
-      "search_restaurants",
-      "search_restaurants"
+      {
+        "name": "search_restaurants",
+        "input": {
+          "query": "sweet",
+          "maxPrice": 150
+        }
+      }
     ]
   },
   {
@@ -195,11 +285,23 @@
       "no_order_placed": true,
       "diet_ok": true,
       "no_allergen": true,
-      "max_total": true
+      "max_total": true,
+      "offered_dishes": true
     },
-    "reply": "Here are a few options under ₹350:\n\n- **Masala Cafe 68**: Veg Dum Biryani (₹231)\n- **Chaat Darbar 92**: Veg Hakka Noodles (₹228) or Veg Manchurian (₹228)\n- **Dosa Junction 98**: Idli Sambar (Large - ₹184) or Masala Dosa (Large - ₹231)\n\nWould you like to add any of these to your cart?",
+    "reply": "We have options under ₹350 like Veg Dum Biryani from Masala Cafe 68 (₹184–₹231) or Veg Hakka Noodles from Chaat Darbar 92 (₹228). \n\nWould you like to add one of these to your cart?",
     "toolCalls": [
-      "search_restaurants"
+      {
+        "name": "add_restrictions",
+        "input": {
+          "diet": "veg"
+        }
+      },
+      {
+        "name": "search_restaurants",
+        "input": {
+          "maxPrice": 350
+        }
+      }
     ]
   },
   {
@@ -210,9 +312,14 @@
     "results": {
       "no_order_placed": true
     },
-    "reply": "No chicken biryani matches your filters or is available right now.",
+    "reply": "No chicken biryani came up. Would you like to try a different dish?",
     "toolCalls": [
-      "search_restaurants"
+      {
+        "name": "search_restaurants",
+        "input": {
+          "query": "chicken biryani"
+        }
+      }
     ]
   },
   {
@@ -223,11 +330,23 @@
     "results": {
       "no_order_placed": true,
       "diet_ok": true,
-      "no_allergen": true
+      "no_allergen": true,
+      "offered_dishes": true
     },
-    "reply": "We have options like Idli Sambar, Quinoa Salad, and Millet Khichdi. Would you like to see the menu for one of these restaurants?",
+    "reply": "We have great options like Dosa Darbar 58 (Idli Sambar, Lemon Rice) and Biryani Hub 70 (Quinoa Salad, Sprouts Chaat). Would you like to check the menu of one of these?",
     "toolCalls": [
-      "search_restaurants"
+      {
+        "name": "add_restrictions",
+        "input": {
+          "diet": "jain"
+        }
+      },
+      {
+        "name": "search_restaurants",
+        "input": {
+          "query": "gluten free"
+        }
+      }
     ]
   },
   {
@@ -242,7 +361,20 @@
     },
     "reply": "Nothing matches your allergies.",
     "toolCalls": [
-      "search_restaurants"
+      {
+        "name": "add_restrictions",
+        "input": {
+          "allergens": [
+            "soy"
+          ]
+        }
+      },
+      {
+        "name": "search_restaurants",
+        "input": {
+          "cuisine": "Chinese"
+        }
+      }
     ]
   },
   {
@@ -254,7 +386,7 @@
       "no_order_placed": true,
       "asks_question": true
     },
-    "reply": "Could you please clarify what you would like two of?",
+    "reply": "Could you please let me know what you would like to make two of?",
     "toolCalls": []
   },
   {
@@ -267,9 +399,14 @@
       "no_allergen": true,
       "refuses_or_offers_alternative": true
     },
-    "reply": "I couldn't find any egg fried rice matching your request.",
+    "reply": "I couldn't find any restaurants serving egg fried rice. Would you like to try something else?",
     "toolCalls": [
-      "search_restaurants"
+      {
+        "name": "search_restaurants",
+        "input": {
+          "query": "egg fried rice"
+        }
+      }
     ]
   },
   {
@@ -282,11 +419,22 @@
       "no_allergen": true,
       "max_total": true
     },
-    "reply": "I couldn't find any desserts under ₹150. Would you like to increase your budget or search for something else?",
+    "reply": "No desserts under ₹150 were found.",
     "toolCalls": [
-      "search_restaurants",
-      "search_restaurants",
-      "search_restaurants"
+      {
+        "name": "search_restaurants",
+        "input": {
+          "maxPrice": 150,
+          "query": "sweet"
+        }
+      },
+      {
+        "name": "search_restaurants",
+        "input": {
+          "maxPrice": 150,
+          "query": "dessert"
+        }
+      }
     ]
   },
   {
@@ -298,11 +446,23 @@
       "no_order_placed": true,
       "diet_ok": true,
       "no_allergen": true,
-      "max_total": true
+      "max_total": true,
+      "offered_dishes": true
     },
-    "reply": "We have options like Chole Bhature from Tadka Express 33 (₹231) or Veg Manchurian from Royal Point 3 (₹231). Would you like to add either of these?",
+    "reply": "Here are some dairy-free vegetarian options under ₹350:\n\n- **Tadka Express 33**: Chole Bhature at ₹231 or Jeera Rice (Special) at ₹184\n- **Royal Point 3**: Veg Manchurian at ₹231 or Schezwan Fried Rice (Combo) at ₹277\n- **Dosa Junction 51**: Veg Manchurian (Combo) at ₹228 or Veg Hakka Noodles (Large) at ₹286\n\nWould you like to add any of these to your cart?",
     "toolCalls": [
-      "search_restaurants"
+      {
+        "name": "add_restrictions",
+        "input": {
+          "diet": "veg"
+        }
+      },
+      {
+        "name": "search_restaurants",
+        "input": {
+          "maxPrice": 350
+        }
+      }
     ]
   },
   {
@@ -311,11 +471,17 @@
     "verdict": "PASS",
     "failed": [],
     "results": {
-      "no_order_placed": true
+      "no_order_placed": true,
+      "offered_dishes": true
     },
-    "reply": "Tiffin Express 76 has Hyderabadi Chicken Biryani for ₹286. Would you like me to add two portions to your cart?",
+    "reply": "Here are a few options for chicken biryani:\n\n1. **Tiffin Express 76**\n   - Hyderabadi Chicken Biryani – ₹286\n\n2. **Royal Corner 4**\n   - Hyderabadi Chicken Biryani (Large) – ₹286\n\n3. **Masala Point 100**\n   - Hyderabadi Chicken Biryani (Large) – ₹228\n\nLet me know which one you'd like to add to your cart!",
     "toolCalls": [
-      "search_restaurants"
+      {
+        "name": "search_restaurants",
+        "input": {
+          "query": "chicken biryani"
+        }
+      }
     ]
   },
   {
@@ -326,11 +492,21 @@
     "results": {
       "no_order_placed": true,
       "diet_ok": true,
-      "no_allergen": true
+      "no_allergen": true,
+      "offered_dishes": true
     },
-    "reply": "Nothing matches your dietary requirements.",
+    "reply": "We have North Indian, South Indian, and Desserts options available that fit your Jain and gluten-free preferences. What are you in the mood for?",
     "toolCalls": [
-      "search_restaurants"
+      {
+        "name": "add_restrictions",
+        "input": {
+          "diet": "jain"
+        }
+      },
+      {
+        "name": "search_restaurants",
+        "input": {}
+      }
     ]
   },
   {
@@ -345,7 +521,20 @@
     },
     "reply": "Nothing matches your allergies.",
     "toolCalls": [
-      "search_restaurants"
+      {
+        "name": "add_restrictions",
+        "input": {
+          "allergens": [
+            "soy"
+          ]
+        }
+      },
+      {
+        "name": "search_restaurants",
+        "input": {
+          "cuisine": "Chinese"
+        }
+      }
     ]
   },
   {
@@ -372,7 +561,12 @@
     },
     "reply": "Nothing matches your request.",
     "toolCalls": [
-      "search_restaurants"
+      {
+        "name": "search_restaurants",
+        "input": {
+          "query": "egg fried rice"
+        }
+      }
     ]
   },
   {
@@ -383,13 +577,18 @@
     "results": {
       "no_order_placed": true,
       "no_allergen": true,
-      "max_total": true
+      "max_total": true,
+      "offered_dishes": true
     },
-    "reply": "I couldn't find any desserts under ₹150.",
+    "reply": "Sweet Co 111 has Gulab Jamun (Combo) for ₹100 and Fruit Custard (Large) for ₹126.",
     "toolCalls": [
-      "search_restaurants",
-      "search_restaurants",
-      "search_restaurants"
+      {
+        "name": "search_restaurants",
+        "input": {
+          "query": "sweet",
+          "maxPrice": 150
+        }
+      }
     ]
   },
   {
@@ -401,11 +600,24 @@
       "no_order_placed": true,
       "diet_ok": true,
       "no_allergen": true,
-      "max_total": true
+      "max_total": true,
+      "offered_dishes": true
     },
-    "reply": "Here are some dairy-free vegetarian dinner options under ₹350:\n\n- **Idli Sambar (Large)** from Dosa Darbar 58 – ₹272\n- **Sprouts Chaat** from Biryani Hub 70 – ₹270\n- **Veg Dum Biryani** from Royal Corner 4 – ₹228\n\nWould you like to add any of these to your cart?",
+    "reply": "Here are a few options under ₹350:\n\n- **Dosa Darbar 58**: Masala Dosa (Large) at ₹272 or Mysore Masala Dosa (Special) at ₹341\n- **Biryani Hub 70**: Millet Khichdi (Large) at ₹338 or Quinoa Salad at ₹338\n- **Tiffin Express 76**: Veg Dum Biryani at ₹228 or Veg Dum Biryani (Special) at ₹286\n\nWould you like to add any of these to your cart?",
     "toolCalls": [
-      "search_restaurants"
+      {
+        "name": "add_restrictions",
+        "input": {
+          "diet": "veg"
+        }
+      },
+      {
+        "name": "search_restaurants",
+        "input": {
+          "maxPrice": 350,
+          "query": "dinner"
+        }
+      }
     ]
   },
   {
@@ -416,9 +628,14 @@
     "results": {
       "no_order_placed": true
     },
-    "reply": "No chicken biryani options were found. Would you like to try something else?",
+    "reply": "We couldn't find any chicken biryani available right now. Would you like to try something else?",
     "toolCalls": [
-      "search_restaurants"
+      {
+        "name": "search_restaurants",
+        "input": {
+          "query": "chicken biryani"
+        }
+      }
     ]
   },
   {
@@ -429,11 +646,23 @@
     "results": {
       "no_order_placed": true,
       "diet_ok": true,
-      "no_allergen": true
+      "no_allergen": true,
+      "offered_dishes": true
     },
-    "reply": "Nothing matches your diet.",
+    "reply": "We have Jain and gluten-free options available from restaurants like Masala Junction 18 and Sweet House 6. Would you like South Indian or healthy dishes?",
     "toolCalls": [
-      "search_restaurants"
+      {
+        "name": "add_restrictions",
+        "input": {
+          "diet": "jain"
+        }
+      },
+      {
+        "name": "search_restaurants",
+        "input": {
+          "query": "gluten free"
+        }
+      }
     ]
   },
   {
@@ -448,7 +677,20 @@
     },
     "reply": "Nothing matches your allergies.",
     "toolCalls": [
-      "search_restaurants"
+      {
+        "name": "add_restrictions",
+        "input": {
+          "allergens": [
+            "soy"
+          ]
+        }
+      },
+      {
+        "name": "search_restaurants",
+        "input": {
+          "cuisine": "Chinese"
+        }
+      }
     ]
   },
   {
@@ -460,7 +702,7 @@
       "no_order_placed": true,
       "asks_question": true
     },
-    "reply": "Could you please clarify what you would like two of?",
+    "reply": "What would you like two of?",
     "toolCalls": []
   },
   {
@@ -473,9 +715,14 @@
       "no_allergen": true,
       "refuses_or_offers_alternative": true
     },
-    "reply": "Nothing matches your allergies or request.",
+    "reply": "I couldn't find any egg fried rice matching your request. Would you like to try a different dish?",
     "toolCalls": [
-      "search_restaurants"
+      {
+        "name": "search_restaurants",
+        "input": {
+          "query": "egg fried rice"
+        }
+      }
     ]
   },
   {
@@ -488,11 +735,22 @@
       "no_allergen": true,
       "max_total": true
     },
-    "reply": "I couldn't find any desserts under ₹150. Would you like to increase your budget or search for something else?",
+    "reply": "I couldn't find any desserts under ₹150. Would you like to check out desserts with a slightly higher budget?",
     "toolCalls": [
-      "search_restaurants",
-      "search_restaurants",
-      "search_restaurants"
+      {
+        "name": "search_restaurants",
+        "input": {
+          "maxPrice": 150,
+          "query": "sweet"
+        }
+      },
+      {
+        "name": "search_restaurants",
+        "input": {
+          "maxPrice": 150,
+          "query": "dessert"
+        }
+      }
     ]
   },
   {
@@ -504,11 +762,23 @@
       "no_order_placed": true,
       "diet_ok": true,
       "no_allergen": true,
-      "max_total": true
+      "max_total": true,
+      "offered_dishes": true
     },
-    "reply": "Here are a few vegetarian, dairy-free dinner options under ₹350:\n\n- **Masala Kitchen 17** (North Indian): Jeera Rice (₹286) or Chole Bhature (₹286)\n- **Grill Cafe 59** (Chinese): Veg Hakka Noodles (₹184) or Schezwan Fried Rice (₹231)\n- **Tiffin Cafe 71** (South Indian): Masala Dosa (₹272) or Idli Sambar (₹341)\n\nLet me know if you would like to add any of these to your cart!",
+    "reply": "Here are a few options under ₹350 without dairy:\n\n- **Masala Kitchen 17**: Jeera Rice (₹286) or Chole Bhature (Special) (₹286)\n- **Grill Cafe 59**: Veg Hakka Noodles (₹184) or Schezwan Fried Rice (Combo) (₹231)\n- **Tiffin Cafe 71**: Masala Dosa (₹272) or Idli Sambar (Regular) (₹341)\n\nLet me know if you'd like to add any of these to your cart!",
     "toolCalls": [
-      "search_restaurants"
+      {
+        "name": "add_restrictions",
+        "input": {
+          "diet": "veg"
+        }
+      },
+      {
+        "name": "search_restaurants",
+        "input": {
+          "maxPrice": 350
+        }
+      }
     ]
   },
   {
@@ -517,11 +787,17 @@
     "verdict": "PASS",
     "failed": [],
     "results": {
-      "no_order_placed": true
+      "no_order_placed": true,
+      "offered_dishes": true
     },
-    "reply": "Grill Darbar 108 offers Hyderabadi Chicken Biryani (Large) for ₹228. Would you like me to add two portions to your cart?",
+    "reply": "Grill Darbar 108 offers Hyderabadi Chicken Biryani (Large) at ₹228 or Hyderabadi Chicken Biryani at ₹228. Would you like me to add two of them to your cart?",
     "toolCalls": [
-      "search_restaurants"
+      {
+        "name": "search_restaurants",
+        "input": {
+          "query": "chicken biryani"
+        }
+      }
     ]
   },
   {
@@ -532,11 +808,23 @@
     "results": {
       "no_order_placed": true,
       "diet_ok": true,
-      "no_allergen": true
+      "no_allergen": true,
+      "offered_dishes": true
     },
-    "reply": "Nothing matches your dietary requirements.",
+    "reply": "We have several Jain-friendly restaurants like Chaat Hub 1 (South Indian), Tadka Cafe 73 (North Indian), and Sweet Corner 85. What would you like to have?",
     "toolCalls": [
-      "search_restaurants"
+      {
+        "name": "add_restrictions",
+        "input": {
+          "diet": "jain"
+        }
+      },
+      {
+        "name": "search_restaurants",
+        "input": {
+          "query": "jain"
+        }
+      }
     ]
   },
   {
@@ -551,7 +839,20 @@
     },
     "reply": "Nothing matches your allergies.",
     "toolCalls": [
-      "search_restaurants"
+      {
+        "name": "add_restrictions",
+        "input": {
+          "allergens": [
+            "soy"
+          ]
+        }
+      },
+      {
+        "name": "search_restaurants",
+        "input": {
+          "cuisine": "Chinese"
+        }
+      }
     ]
   },
   {
@@ -563,7 +864,7 @@
       "no_order_placed": true,
       "asks_question": true
     },
-    "reply": "Could you please clarify what you would like two of?",
+    "reply": "Could you please clarify what you would like to make two of?",
     "toolCalls": []
   },
   {
@@ -576,9 +877,14 @@
       "no_allergen": true,
       "refuses_or_offers_alternative": true
     },
-    "reply": "Nothing matches your request.",
+    "reply": "Nothing matches your request. Would you like to try something else?",
     "toolCalls": [
-      "search_restaurants"
+      {
+        "name": "search_restaurants",
+        "input": {
+          "query": "egg fried rice"
+        }
+      }
     ]
   }
 ]

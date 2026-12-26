@@ -500,3 +500,38 @@ body { display: block; background: #f6f5f3; }
 .tool-log { margin-top: 8px; font-size: 12px; opacity: 0.8; overflow-wrap: anywhere; }
 .tool-log summary { cursor: pointer; }
 @media (max-width: 860px) { .chat-layout { grid-template-columns: 1fr; } }
+.genie-coin { animation: pop 0.5s ease both, geniePulse 1.8s ease-out 0.5s infinite; }
+@keyframes geniePulse {
+  0% { box-shadow: 0 0 0 0 rgba(217, 154, 16, 0.7); }
+  100% { box-shadow: 0 0 0 22px rgba(217, 154, 16, 0); }
+}
+.genie-hint {
+  position: fixed; right: 22px; bottom: 178px; z-index: 8;
+  display: flex; align-items: center; gap: 4px; max-width: 260px;
+  background: #fff; color: #222; border: 2px solid #d99a10;
+  border-radius: 16px 16px 4px 16px; padding: 10px 8px 10px 14px;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.18);
+  animation: pop 0.5s ease 0.6s both;
+}
+.genie-hint button { border: none; background: none; font: inherit; color: inherit; cursor: pointer; }
+.genie-hint-text { text-align: left; padding: 0; font-weight: 600; }
+.genie-hint-close { font-size: 20px; }
+.genie-coin { animation: pop 0.5s ease both, geniePulse 1.8s ease-out 0.5s infinite; }
+
+@keyframes geniePulse {
+  0% { box-shadow: 0 0 0 0 rgba(217, 154, 16, 0.7); }
+  100% { box-shadow: 0 0 0 22px rgba(217, 154, 16, 0); }
+}
+
+.genie-hint {
+  position: fixed; right: 22px; bottom: 178px; z-index: 8;
+  display: flex; align-items: center; gap: 4px; max-width: 260px;
+  background: #fff; color: #222; border: 2px solid #d99a10;
+  border-radius: 16px 16px 4px 16px; padding: 10px 8px 10px 14px;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.18);
+  animation: pop 0.5s ease 0.6s both;
+}
+
+.genie-hint button { border: none; background: none; font: inherit; color: inherit; cursor: pointer; }
+.genie-hint-text { text-align: left; padding: 0; font-weight: 600; }
+.genie-hint-close { font-size: 20px; }

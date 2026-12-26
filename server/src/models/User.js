@@ -9,6 +9,7 @@ const userSchema = new mongoose.Schema(
     allergies: { type: [String], default: [] },
     sessionAllergies: { type: [String], default: [] },
     sessionDiet: { type: String, default: "" },
+    lastPreview: { key: String, at: Date },
     address: { type: String, default: "" },
     houseNo: { type: String, default: "" },
     street: { type: String, default: "" },

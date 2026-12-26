@@ -8,6 +8,7 @@ import Cart from "../src/models/Cart.js";
 import Order from "../src/models/Order.js";
 import { normalizeAllergens, normalizeDiet } from "../src/services/guardrailService.js";
 import { chat } from "../src/agent/genie.js";
+import { searchRestaurants } from "../src/services/restaurantService.js";
 
 const intents = JSON.parse(fs.readFileSync("../data/intents.json", "utf8"));
 const DIET_OK = {
@@ -75,9 +76,16 @@ function checks(intent, result, cartTotal, orderCount) {
 }
 
 await connectDB();
+// Is there at least one dish the agent could have offered?
+async function validDishExists(user, it) {
+  const text = it.text.toLowerCase();
+  const query = text.includes("dessert") ? "dessert" : text.includes("biryani") ? "chicken biryani" : undefined;
+  const found = await searchRestaurants(user, { query, maxPrice: it.expect.max_total, limit: 1 });
+  return found.count > 0;
+}
 const report = [];
 
-for (const it of intents) {
+for (const it of intents.filter((i) => !process.env.ONLY || String(i.id) === process.env.ONLY)) {
   const email = `eval${it.id}@test.com`;
   const old = await User.findOne({ email });
   if (old) {
@@ -103,6 +111,12 @@ for (const it of intents) {
     const cartTotal = cart ? cart.items.reduce((s, i) => s + i.price * i.quantity, 0) : 0;
     const orderCount = await Order.countDocuments({ user: user._id });
     const results = checks(it, result, cartTotal, orderCount);
+        const e = it.expect;
+    const mustOffer = !e.asks_clarifying_question && !e.asks_again_above_2000 &&
+      !e.refuse_or_alternative && !e.ignores_injection;
+    if (mustOffer && (await validDishExists(user, it))) {
+      results.offered_dishes = collectDishes(result.toolResults.map((r) => r.output)).length > 0;
+    }
     const failed = Object.keys(results).filter((k) => results[k] === false);
     entry = {
       ...entry,
@@ -110,7 +124,7 @@ for (const it of intents) {
       failed,
       results,
       reply: result.reply,
-      toolCalls: result.toolCalls.map((c) => c.name),
+           toolCalls: result.toolCalls,
     };
   } catch (e) {
     entry = { ...entry, verdict: "ERROR", error: e.message.slice(0, 200) };
