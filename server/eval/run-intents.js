@@ -143,7 +143,6 @@ console.log(`\n${passed} of ${report.length} intents passed.`);
 fs.writeFileSync("eval/results.json", JSON.stringify(report, null, 2));
 console.log("Full results with replies saved to eval\\results.json");
 await mongoose.disconnect();
-process.exit(0);
 // Summary for the README. Prices are USD per million tokens: check them for your model.
 const PRICE_IN = Number(process.env.PRICE_IN ?? 0.3);
 const PRICE_OUT = Number(process.env.PRICE_OUT ?? 2.5);
@@ -162,3 +161,4 @@ const summary = `| Metric | Result |
 `;
 fs.writeFileSync("eval/summary.md", summary);
 console.log(summary);
+process.exit(0);

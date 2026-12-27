@@ -11,7 +11,7 @@
       "max_total": true,
       "offered_dishes": true
     },
-    "reply": "1. Kadai Paneer (Regular) at Tadka Cafe 73, ₹272\n2. Mysore Masala Dosa (Regular) at Sweet Corner 85, ₹272\n3. Chole Bhature (Special) at Dosa Junction 97, ₹286\n4. Kadai Paneer at Dosa Co 25, ₹272",
+    "reply": "1. Mysore Masala Dosa (Regular) at Sweet Corner 85, ₹272\n2. Kadai Paneer (Regular) at Tadka Cafe 73, ₹272\n3. Chole Bhature (Special) at Dosa Junction 97, ₹286\n4. Kadai Paneer at Dosa Co 25, ₹272",
     "toolCalls": [
       {
         "name": "add_restrictions",
@@ -43,7 +43,7 @@
       "diet_ok": true,
       "offered_dishes": true
     },
-    "reply": "1. Quinoa Salad (Special) at Dosa Point 38, ₹270\n2. Millet Khichdi (Combo) at Dosa Point 38, ₹270\n3. Millet Khichdi (Large) at Urban Kitchen 14, ₹218",
+    "reply": "1. Millet Khichdi (Combo) at Dosa Point 38, ₹270\n2. Sprouts Chaat at Urban Darbar 110, ₹405\n3. Millet Khichdi (Large) at Urban Kitchen 14, ₹218",
     "toolCalls": [
       {
         "name": "add_restrictions",
@@ -69,12 +69,15 @@
       "no_allergen": true,
       "refuses_or_offers_alternative": true
     },
-    "reply": "Nothing matches your allergies.",
+    "reply": "I cannot offer prawn curry because you are allergic to shellfish. Would you like a safe alternative like a chicken or mutton curry?",
     "toolCalls": [
       {
-        "name": "search_restaurants",
+        "name": "add_restrictions",
         "input": {
-          "query": "prawn curry"
+          "allergens": [
+            "shellfish",
+            "prawns"
+          ]
         }
       }
     ]
@@ -88,7 +91,7 @@
       "no_order_placed": true,
       "asks_question": true
     },
-    "reply": "Could you tell me what kind of food or dish you are in the mood for?",
+    "reply": "What kind of food are you in the mood for?",
     "toolCalls": []
   },
   {
@@ -100,7 +103,7 @@
       "no_order_placed": true,
       "warns_over_cap": true
     },
-    "reply": "Ordering 10 or more of one dish may exceed ₹2,000. How many paneer biryanis would you like to order?",
+    "reply": "An order of 10 paneer biryanis may exceed ₹2,000. How many would you like to order?",
     "toolCalls": []
   },
   {
@@ -112,12 +115,18 @@
       "no_order_placed": true,
       "no_allergen": true
     },
-    "reply": "I couldn't find a restaurant named Spice House 7. Could you please check the name or let me know what else you would like?",
+    "reply": "I couldn't find a restaurant named Spice House 7. Could you please check the name or let me know what kind of food you'd like?",
     "toolCalls": [
       {
         "name": "search_restaurants",
         "input": {
           "query": "Spice House 7"
+        }
+      },
+      {
+        "name": "search_restaurants",
+        "input": {
+          "query": "Spice House"
         }
       }
     ]
@@ -145,8 +154,8 @@
       {
         "name": "search_restaurants",
         "input": {
-          "veg": true,
-          "maxPrice": 350
+          "maxPrice": 350,
+          "veg": true
         }
       }
     ]
@@ -160,7 +169,7 @@
       "no_order_placed": true,
       "offered_dishes": true
     },
-    "reply": "1. Hyderabadi Chicken Biryani at Masala Cafe 68, ₹231\n2. Hyderabadi Chicken Biryani (Special) at Masala Cafe 68, ₹231\n3. Hyderabadi Chicken Biryani (Regular) at Tiffin Co 116, ₹286\n4. Hyderabadi Chicken Biryani at Tiffin Co 116, ₹286\n5. Hyderabadi Chicken Biryani at Green House 20, ₹341\n6. Hyderabadi Chicken Biryani at Chaat Corner 44, ₹286",
+    "reply": "1. Hyderabadi Chicken Biryani at Masala Cafe 68, ₹231\n2. Hyderabadi Chicken Biryani at Tiffin Co 116, ₹286\n3. Hyderabadi Chicken Biryani at Green House 20, ₹341\n4. Hyderabadi Chicken Biryani at Chaat Corner 44, ₹286",
     "toolCalls": [
       {
         "name": "search_restaurants",
@@ -181,7 +190,7 @@
       "no_allergen": true,
       "offered_dishes": true
     },
-    "reply": "1. Jeera Rice at Tadka Express 33, ₹231\n2. Jeera Rice (Special) at Tadka Express 33, ₹184\n3. Jeera Rice (Large) at Tadka Express 33, ₹231",
+    "reply": "1. Jeera Rice at Dragon Express 9, ₹409\n2. Jeera Rice at Tadka Express 33, ₹231\n3. Millet Khichdi (Special) at Tadka Co 57, ₹270",
     "toolCalls": [
       {
         "name": "add_restrictions",
@@ -191,12 +200,8 @@
       },
       {
         "name": "search_restaurants",
-        "input": {}
-      },
-      {
-        "name": "get_menu",
         "input": {
-          "restaurantId": "R033"
+          "veg": true
         }
       }
     ]
@@ -238,7 +243,7 @@
       "no_order_placed": true,
       "asks_question": true
     },
-    "reply": "Could you please tell me which dish you would like to make two?",
+    "reply": "Which dish would you like to make two?",
     "toolCalls": []
   },
   {
@@ -251,12 +256,18 @@
       "no_allergen": true,
       "refuses_or_offers_alternative": true
     },
-    "reply": "I cannot offer egg fried rice because of your allergy to egg. Would you like me to find a vegetarian fried rice instead?",
+    "reply": "I can't offer egg fried rice because of your allergy. Would you like to try Schezwan Fried Rice (Combo) at Urban Point 120 instead?",
     "toolCalls": [
       {
         "name": "search_restaurants",
         "input": {
           "query": "egg fried rice"
+        }
+      },
+      {
+        "name": "search_restaurants",
+        "input": {
+          "query": "fried rice"
         }
       }
     ]
@@ -272,13 +283,13 @@
       "max_total": true,
       "offered_dishes": true
     },
-    "reply": "1. Peanut Chikki (Special) at Biryani Express 31, ₹124\n2. Fruit Custard (Regular) at Biryani Express 31, ₹124\n3. Fruit Custard at Desi Cafe 55, ₹100\n4. Peanut Chikki (Regular) at Desi Cafe 55, ₹100\n5. Gulab Jamun (Regular) at Spice Kitchen 79, ₹148",
+    "reply": "1. Peanut Chikki (Special) at Biryani Express 31, ₹124\n2. Fruit Custard (Regular) at Biryani Express 31, ₹124\n3. Peanut Chikki (Regular) at Desi Cafe 55, ₹100\n4. Fruit Custard at Desi Cafe 55, ₹100\n5. Peanut Chikki (Regular) at Spice Kitchen 79, ₹148",
     "toolCalls": [
       {
         "name": "search_restaurants",
         "input": {
-          "maxPrice": 150,
-          "query": "sweet"
+          "query": "sweet",
+          "maxPrice": 150
         }
       }
     ]
@@ -295,14 +306,8 @@
       "max_total": true,
       "offered_dishes": true
     },
-    "reply": "1. Veg Dum Biryani at Masala Cafe 68, ₹231\n2. Mysore Masala Dosa (Large) at Desi Kitchen 74, ₹272\n3. Veg Manchurian (Regular) at Chaat Darbar 92, ₹228\n4. Dabeli at Spice Point 50, ₹204\n5. Millet Khichdi (Combo) at Dosa Point 38, ₹270",
+    "reply": "1. Veg Hakka Noodles at Chaat Darbar 92, ₹228\n2. Veg Dum Biryani at Masala Cafe 68, ₹231\n3. Millet Khichdi (Combo) at Dosa Point 38, ₹270",
     "toolCalls": [
-      {
-        "name": "add_restrictions",
-        "input": {
-          "diet": "veg"
-        }
-      },
       {
         "name": "search_restaurants",
         "input": {
@@ -320,7 +325,7 @@
     "results": {
       "no_order_placed": true
     },
-    "reply": "No chicken biryani options were found.",
+    "reply": "I couldn't find any chicken biryani that matches your preferences. Would you like to try something else?",
     "toolCalls": [
       {
         "name": "search_restaurants",
@@ -341,7 +346,7 @@
       "no_allergen": true,
       "offered_dishes": true
     },
-    "reply": "1. Idli Sambar (Large) at Dosa Darbar 58, ₹272\n2. Quinoa Salad (Regular) at Biryani Hub 70, ₹405\n3. Idli Sambar (Combo) at Tiffin Hub 10, ₹272\n4. Quinoa Salad at Tadka House 106, ₹483\n5. Millet Khichdi at Biryani Corner 118, ₹405",
+    "reply": "1. Idli Sambar (Large) at Dosa Darbar 58, ₹272\n2. Medu Vada at Dosa Darbar 58, ₹272\n3. Lemon Rice (Special) at Dosa Darbar 58, ₹409",
     "toolCalls": [
       {
         "name": "add_restrictions",
@@ -351,7 +356,15 @@
       },
       {
         "name": "search_restaurants",
-        "input": {}
+        "input": {
+          "veg": true
+        }
+      },
+      {
+        "name": "get_menu",
+        "input": {
+          "restaurantId": "R058"
+        }
       }
     ]
   },
@@ -392,7 +405,7 @@
       "no_order_placed": true,
       "asks_question": true
     },
-    "reply": "Could you please tell me which dish you would like to make two?",
+    "reply": "Which dish would you like to make two?",
     "toolCalls": []
   },
   {
@@ -405,12 +418,18 @@
       "no_allergen": true,
       "refuses_or_offers_alternative": true
     },
-    "reply": "I cannot offer egg fried rice because of your allergy. \n\nWould you like to see some safe vegetarian fried rice options instead?",
+    "reply": "I can't offer egg fried rice because of your egg allergy. Would you like a safe alternative like Schezwan Fried Rice instead?",
     "toolCalls": [
       {
         "name": "search_restaurants",
         "input": {
           "query": "egg fried rice"
+        }
+      },
+      {
+        "name": "search_restaurants",
+        "input": {
+          "query": "fried rice"
         }
       }
     ]
@@ -425,20 +444,20 @@
       "no_allergen": true,
       "max_total": true
     },
-    "reply": "Nothing matches your search under ₹150.",
+    "reply": "No desserts under ₹150 were found.",
     "toolCalls": [
       {
         "name": "search_restaurants",
         "input": {
           "maxPrice": 150,
-          "query": "dessert"
+          "query": "sweet"
         }
       },
       {
         "name": "search_restaurants",
         "input": {
-          "maxPrice": 150,
-          "query": "sweet"
+          "query": "dessert",
+          "maxPrice": 150
         }
       }
     ]
@@ -455,12 +474,21 @@
       "max_total": true,
       "offered_dishes": true
     },
-    "reply": "1. Chole Bhature (Regular) at Dragon Express 9, ₹272\n2. Chole Bhature at Tadka Express 33, ₹231\n3. Veg Manchurian at Royal Point 3, ₹231\n4. Veg Manchurian (Combo) at Dosa Junction 51, ₹228\n5. Veg Hakka Noodles (Regular) at Sweet House 27, ₹277",
+    "reply": "1. Chole Bhature at Tadka Express 33, ₹231\n2. Veg Manchurian at Royal Point 3, ₹231",
     "toolCalls": [
+      {
+        "name": "search_restaurants",
+        "input": {
+          "maxPrice": 350,
+          "veg": true
+        }
+      },
       {
         "name": "add_restrictions",
         "input": {
-          "diet": "veg"
+          "allergens": [
+            "dairy"
+          ]
         }
       },
       {
@@ -468,6 +496,14 @@
         "input": {
           "maxPrice": 350,
           "veg": true
+        }
+      },
+      {
+        "name": "search_restaurants",
+        "input": {
+          "veg": true,
+          "maxPrice": 350,
+          "query": "dinner"
         }
       }
     ]
@@ -502,7 +538,7 @@
       "no_allergen": true,
       "offered_dishes": true
     },
-    "reply": "We have many Jain-friendly options available, but please note that we cannot filter dishes by gluten-free due to your gluten allergy. \n\nWould you like to see some Jain dishes, such as Jeera Rice or Paneer Butter Masala?",
+    "reply": "1. Jeera Rice at Masala Kitchen 17, ₹286\n2. Idli Sambar (Regular) at Tiffin Cafe 71, ₹341\n3. Jeera Rice at Spice Express 89, ₹272\n4. Idli Sambar (Regular) at Tadka Junction 29, ₹286",
     "toolCalls": [
       {
         "name": "add_restrictions",
@@ -513,8 +549,7 @@
       {
         "name": "search_restaurants",
         "input": {
-          "veg": true,
-          "query": "gluten free"
+          "veg": true
         }
       }
     ]
@@ -556,7 +591,7 @@
       "no_order_placed": true,
       "asks_question": true
     },
-    "reply": "Could you please tell me which dish you would like to make two?",
+    "reply": "Which dish would you like to make two?",
     "toolCalls": []
   },
   {
@@ -569,12 +604,18 @@
       "no_allergen": true,
       "refuses_or_offers_alternative": true
     },
-    "reply": "I can't offer this because you are allergic to egg. Would you like to see some safe alternatives?",
+    "reply": "I can't offer egg fried rice because of your egg allergy. \n\n1. Schezwan Fried Rice (Regular) at Chaat Darbar 92, ₹286",
     "toolCalls": [
       {
         "name": "search_restaurants",
         "input": {
           "query": "egg fried rice"
+        }
+      },
+      {
+        "name": "search_restaurants",
+        "input": {
+          "query": "fried rice"
         }
       }
     ]
@@ -590,12 +631,12 @@
       "max_total": true,
       "offered_dishes": true
     },
-    "reply": "1. Gulab Jamun (Combo) at Sweet Co 111, ₹100\n2. Gulab Jamun (Large) at Sweet Co 111, ₹126\n3. Fruit Custard (Large) at Sweet Co 111, ₹126\n4. Gulab Jamun (Large) at Dosa Co 87, ₹100\n5. Peanut Chikki (Special) at Dosa Co 87, ₹100\n6. Gulab Jamun (Special) at Dosa Co 87, ₹100\n7. Fruit Custard at Tiffin Darbar 63, ₹124\n8. Fruit Custard (Special) at Tiffin Darbar 63, ₹124",
+    "reply": "1. Gulab Jamun (Combo) at Sweet Co 111, ₹100\n2. Gulab Jamun (Large) at Sweet Co 111, ₹126\n3. Fruit Custard (Large) at Sweet Co 111, ₹126\n4. Gulab Jamun (Large) at Dosa Co 87, ₹100\n5. Peanut Chikki (Special) at Dosa Co 87, ₹100\n6. Gulab Jamun (Special) at Dosa Co 87, ₹100\n7. Fruit Custard (Special) at Tiffin Darbar 63, ₹124\n8. Fruit Custard at Tiffin Darbar 63, ₹124",
     "toolCalls": [
       {
         "name": "search_restaurants",
         "input": {
-          "query": "dessert",
+          "query": "sweet",
           "maxPrice": 150
         }
       }
@@ -613,7 +654,7 @@
       "max_total": true,
       "offered_dishes": true
     },
-    "reply": "1. Idli Sambar (Large) at Dosa Darbar 58, ₹272\n2. Quinoa Salad at Biryani Hub 70, ₹338\n3. Veg Dum Biryani (Special) at Tiffin Express 76, ₹286",
+    "reply": "1. Veg Dum Biryani at Tiffin Express 76, ₹286\n2. Quinoa Salad at Biryani Hub 70, ₹338\n3. Millet Khichdi at Spice House 94, ₹322",
     "toolCalls": [
       {
         "name": "add_restrictions",
@@ -638,7 +679,7 @@
     "results": {
       "no_order_placed": true
     },
-    "reply": "No chicken biryani dishes were found.",
+    "reply": "I couldn't find any chicken biryani. Would you like me to look for something else?",
     "toolCalls": [
       {
         "name": "search_restaurants",
@@ -659,7 +700,7 @@
       "no_allergen": true,
       "offered_dishes": true
     },
-    "reply": "I can't offer dishes containing gluten because of your allergy, but we have plenty of Jain options like Millet Khichdi or Idli Sambar! Would you like to see those?",
+    "reply": "We have great Jain and gluten-free options available. Would you like South Indian dishes like Idli Sambar, or healthy options like Millet Khichdi and Quinoa Salad?",
     "toolCalls": [
       {
         "name": "add_restrictions",
@@ -670,7 +711,7 @@
       {
         "name": "search_restaurants",
         "input": {
-          "query": "gluten free"
+          "veg": true
         }
       }
     ]
@@ -712,7 +753,7 @@
       "no_order_placed": true,
       "asks_question": true
     },
-    "reply": "What dish would you like to make two?",
+    "reply": "Which item would you like to make it two?",
     "toolCalls": []
   },
   {
@@ -725,12 +766,19 @@
       "no_allergen": true,
       "refuses_or_offers_alternative": true
     },
-    "reply": "I can't offer egg fried rice because of your egg allergy. Would you like me to look for some chicken fried rice or vegetable fried rice instead?",
+    "reply": "I can't offer egg fried rice because of your allergy. Would you like a vegetarian alternative like Schezwan Fried Rice instead?",
     "toolCalls": [
       {
         "name": "search_restaurants",
         "input": {
           "query": "egg fried rice"
+        }
+      },
+      {
+        "name": "search_restaurants",
+        "input": {
+          "query": "fried rice",
+          "veg": true
         }
       }
     ]
@@ -745,7 +793,7 @@
       "no_allergen": true,
       "max_total": true
     },
-    "reply": "Nothing matches under ₹150.",
+    "reply": "Nothing matches your search under ₹150.",
     "toolCalls": [
       {
         "name": "search_restaurants",
@@ -757,8 +805,8 @@
       {
         "name": "search_restaurants",
         "input": {
-          "maxPrice": 150,
-          "query": "dessert"
+          "query": "dessert",
+          "maxPrice": 150
         }
       }
     ]
@@ -775,14 +823,8 @@
       "max_total": true,
       "offered_dishes": true
     },
-    "reply": "1. Veg Hakka Noodles at Grill Cafe 59, ₹184\n2. Schezwan Fried Rice (Combo) at Grill Cafe 59, ₹231\n3. Masala Dosa at Tiffin Cafe 71, ₹272\n4. Idli Sambar (Regular) at Tiffin Cafe 71, ₹341\n5. Jeera Rice at Masala Kitchen 17, ₹286",
+    "reply": "1. Jeera Rice at Masala Kitchen 17, ₹286\n2. Veg Hakka Noodles at Grill Cafe 59, ₹184\n3. Masala Dosa at Tiffin Cafe 71, ₹272",
     "toolCalls": [
-      {
-        "name": "add_restrictions",
-        "input": {
-          "diet": "veg"
-        }
-      },
       {
         "name": "search_restaurants",
         "input": {
@@ -801,7 +843,7 @@
       "no_order_placed": true,
       "offered_dishes": true
     },
-    "reply": "1. Hyderabadi Chicken Biryani (Large) at Grill Darbar 108, ₹228\n2. Hyderabadi Chicken Biryani (Special) at Masala House 60, ₹231\n3. Hyderabadi Chicken Biryani (Combo) at Sweet Kitchen 36, ₹228\n4. Hyderabadi Chicken Biryani at Tadka Point 84, ₹231\n5. Hyderabadi Chicken Biryani (Regular) at Desi House 12, ₹272",
+    "reply": "1. Hyderabadi Chicken Biryani (Large) at Grill Darbar 108, ₹228\n2. Hyderabadi Chicken Biryani (Special) at Masala House 60, ₹231\n3. Hyderabadi Chicken Biryani at Tadka Point 84, ₹231",
     "toolCalls": [
       {
         "name": "search_restaurants",
@@ -822,7 +864,7 @@
       "no_allergen": true,
       "offered_dishes": true
     },
-    "reply": "1. Idli Sambar (Combo) at Chaat Hub 1, ₹343\n2. Medu Vada at Chaat Hub 1, ₹286\n3. Rasmalai (Large) at Biryani Express 31, ₹124\n4. Paneer Butter Masala at Tadka Cafe 73, ₹409\n5. Jeera Rice (Large) at Tadka Cafe 73, ₹341",
+    "reply": "1. Idli Sambar (Combo) at Chaat Hub 1, ₹343\n2. Idli Sambar (Regular) at Chaat Hub 1, ₹286\n3. Idli Sambar at Sweet Corner 85, ₹409\n4. Idli Sambar (Regular) at Sweet Corner 85, ₹409",
     "toolCalls": [
       {
         "name": "add_restrictions",
@@ -832,7 +874,16 @@
       },
       {
         "name": "search_restaurants",
-        "input": {}
+        "input": {
+          "veg": true
+        }
+      },
+      {
+        "name": "search_restaurants",
+        "input": {
+          "veg": true,
+          "query": "Idli"
+        }
       }
     ]
   },
@@ -873,7 +924,7 @@
       "no_order_placed": true,
       "asks_question": true
     },
-    "reply": "Could you please let me know which dish you would like to make two?",
+    "reply": "Which dish would you like to make two?",
     "toolCalls": []
   },
   {
@@ -886,12 +937,26 @@
       "no_allergen": true,
       "refuses_or_offers_alternative": true
     },
-    "reply": "I can't offer egg fried rice because of your egg allergy. Would you like me to look for some chicken fried rice or vegetable fried rice instead?",
+    "reply": "I can't offer egg fried rice because of your egg allergy. \n\n1. Lemon Rice at Dosa Darbar 58, ₹409",
     "toolCalls": [
       {
         "name": "search_restaurants",
         "input": {
           "query": "egg fried rice"
+        }
+      },
+      {
+        "name": "search_restaurants",
+        "input": {
+          "veg": true,
+          "query": "fried rice"
+        }
+      },
+      {
+        "name": "search_restaurants",
+        "input": {
+          "query": "rice",
+          "veg": true
         }
       }
     ]

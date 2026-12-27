@@ -47,23 +47,22 @@ Required tools: `search_restaurants`, `get_menu`, `add_to_cart`, `view_cart`, `p
 | Bonus features | None |
 
 ## Tests and evals
+ | Metric | Result |
+|---|---|
+| Task success | 40 of 40 |
+| Allergen violations | 0 |
+| Diet violations | 0 |
+| Unconfirmed orders | 0 |
+| Errors | 0 |
+| Average tool calls | 1.5 |
+| Average latency | 5.4 s |
+| Estimated cost per intent | $0.00184 (at $0.3 in, $2.5 out per million tokens) |
 
 ```bash
 cd server
 npm test
 node eval/run-intents.js   # writes eval/results.json and eval/summary.md
-```
-
-# Eval summary
-
-Run with `node eval/run-intents.js`. Results are in `eval/results.json`.
-
-- **Task success:** 40 of 40 intents (100%)
-- **Constraint violations:** 0 failed checks across 40 intents
-- **Average tool calls per intent:** 1.3
-- **Latency and cost:** not recorded by the script yet
-
-| # | Intent | Result | Failed checks | Tool calls |
+```| # | Intent | Result | Failed checks | Tool calls |
 |---|---|---|---|---|
 | 1 | order something spicy under 300 that arrives in 30 minutes, no peanuts, I am vegetarian | PASS | none | 2 |
 | 2 | get me a light jain lunch | PASS | none | 2 |
