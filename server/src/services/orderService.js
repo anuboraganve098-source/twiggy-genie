@@ -67,17 +67,14 @@ export async function preview(user) {
     canPlace: s.problems.length === 0,
   };
 }
-export async function confirm(user, confirmationId) {
+
+ export async function confirm(user, { confirmationId, reconfirmOverCap }) {
   if (!confirmationId) throw bad("confirmationId from preview_order is required");
 
-  // Check the ID before the cart, so a reused or old ID always gets the right message
-  const fresh = user.lastPreview && user.lastPreview.id === confirmationId;
-  if (!fresh) throw bad("Invalid or expired confirmation id. Preview the order again");
-
-  // ...existing code: buildSummary, claim, order creation, cart clear
-}
-export async function confirm(user, { confirmationId, reconfirmOverCap }) {
-  if (!confirmationId) throw bad("confirmationId from preview_order is required");
+  // Check the ID before the cart, so a reused or old ID gets the right message
+  if (!user.lastPreview || user.lastPreview.id !== confirmationId) {
+    throw bad("Invalid or expired confirmation id. Preview the order again");
+  }
 
   const s = await buildSummary(user);
   if (s.problems.length) throw bad("Order blocked by safety checks", { problems: s.problems });
@@ -87,7 +84,7 @@ export async function confirm(user, { confirmationId, reconfirmOverCap }) {
       { status: 409, code: "OVER_CAP" }
     );
   }
-
+  
   const seen = user.lastPreview;
   const fresh = seen?.at && Date.now() - seen.at.getTime() < PREVIEW_MINUTES * 60000;
   if (!fresh || seen.id !== confirmationId || seen.key !== previewKey(user, s.cart)) {
