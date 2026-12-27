@@ -67,7 +67,15 @@ export async function preview(user) {
     canPlace: s.problems.length === 0,
   };
 }
+export async function confirm(user, confirmationId) {
+  if (!confirmationId) throw bad("confirmationId from preview_order is required");
 
+  // Check the ID before the cart, so a reused or old ID always gets the right message
+  const fresh = user.lastPreview && user.lastPreview.id === confirmationId;
+  if (!fresh) throw bad("Invalid or expired confirmation id. Preview the order again");
+
+  // ...existing code: buildSummary, claim, order creation, cart clear
+}
 export async function confirm(user, { confirmationId, reconfirmOverCap }) {
   if (!confirmationId) throw bad("confirmationId from preview_order is required");
 
